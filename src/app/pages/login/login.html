@@ -1,0 +1,84 @@
+  <div class="login-page">
+
+    <!-- Brand panel (hidden on small screens) -->
+    <div class="brand-panel d-none d-lg-flex">
+      <div class="brand-top">
+        <span class="brand-logo">S</span>
+        <span class="brand-name">SHAYDRE CRM</span>
+      </div>
+      <div>
+        <h2 class="fw-bold mb-3">Manage your MIDC business in one place</h2>
+        <p class="brand-text mb-4">Customers, follow-ups, plots, quotations and payments, all organised for your team.</p>
+        <ul class="list-unstyled brand-text mb-0">
+          <li class="mb-2"><i class="bi bi-check-circle-fill me-2"></i>Track every enquiry and follow-up</li>
+          <li class="mb-2"><i class="bi bi-check-circle-fill me-2"></i>Match customers to available plots</li>
+          <li><i class="bi bi-check-circle-fill me-2"></i>Quotations, MOU and payments in one click</li>
+        </ul>
+      </div>
+      <div class="brand-foot">© SHAYDRE CRM</div>
+    </div>
+
+    <!-- Form panel -->
+    <div class="form-panel">
+      <form class="login-box" [formGroup]="f" (ngSubmit)="go()">
+        <div class="d-lg-none text-center mb-4">
+          <span class="brand-logo mx-auto mb-2">S</span>
+          <div class="fw-bold">SHAYDRE CRM</div>
+        </div>
+
+        <h1 class="h3 fw-bold mb-1">Welcome back</h1>
+        <p class="text-muted mb-3">{{ role() === 'admin' ? 'Admin sign in' : 'Agent sign in' }}</p>
+
+        <!-- Admin / Agent switch -->
+        <div class="role-switch mb-4" role="tablist" aria-label="Sign in as">
+          <button type="button" role="tab" class="role-btn" [class.active]="role() === 'admin'"
+                  [attr.aria-selected]="role() === 'admin'" (click)="setRole('admin')">
+            <i class="bi bi-shield-lock me-1"></i>Admin
+          </button>
+          <button type="button" role="tab" class="role-btn" [class.active]="role() === 'agent'"
+                  [attr.aria-selected]="role() === 'agent'" (click)="setRole('agent')">
+            <i class="bi bi-person-badge me-1"></i>Agent
+          </button>
+          <span class="role-pill" [class.right]="role() === 'agent'"></span>
+        </div>
+
+        <div class="mb-3">
+          <label for="u" class="form-label">{{ role() === 'admin' ? 'Username' : 'Agent code or mobile' }}</label>
+          <div class="input-group">
+            <span class="input-group-text">
+              <i class="bi" [class.bi-person]="role() === 'admin'" [class.bi-person-badge]="role() === 'agent'"></i>
+            </span>
+            <input id="u" class="form-control" formControlName="username"
+                   [placeholder]="role() === 'admin' ? 'Enter username' : 'Enter agent code or mobile number'"
+                   autocomplete="username">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="p" class="form-label">Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input id="p" class="form-control" formControlName="password"
+                   [type]="showPw() ? 'text' : 'password'"
+                   placeholder="Enter password" autocomplete="current-password">
+            <button type="button" class="btn btn-outline-secondary"
+                    (click)="showPw.set(!showPw())" [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'">
+              <i class="bi" [class.bi-eye]="!showPw()" [class.bi-eye-slash]="showPw()"></i>
+            </button>
+          </div>
+        </div>
+
+        @if (error()) {
+          <div class="alert alert-danger py-2" role="alert">{{ error() }}</div>
+        }
+
+        <button class="btn btn-primary btn-lg w-100 mt-2" [disabled]="f.invalid || busy()">
+          @if (busy()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Signing in…
+          } @else {
+            Sign in as {{ role() === 'admin' ? 'Admin' : 'Agent' }}
+          }
+        </button>
+      </form>
+    </div>
+  </div>

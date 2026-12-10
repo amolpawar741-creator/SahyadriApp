@@ -1,0 +1,56 @@
+<div class="shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" [class.open]="menuOpen()">
+      <div class="brand">
+        <span class="brand-logo">S</span>
+        <span class="brand-name">SHAYDRE CRM</span>
+      </div>
+
+      <nav class="menu">
+        <div class="menu-title">Menu</div>
+        @for (l of visibleLinks(); track l.to) {
+          <a class="menu-item" [routerLink]="l.to" routerLinkActive="on" (click)="menuOpen.set(false)">
+            <i class="bi" [class]="'bi-' + l.icon"></i>
+            <span>{{ l.text }}</span>
+          </a>
+        }
+      </nav>
+
+      <div class="sidebar-foot">v1.0 · {{ roleLabel() }}</div>
+    </aside>
+
+    <div class="backdrop" [class.show]="menuOpen()" (click)="menuOpen.set(false)"></div>
+
+    <!-- Main -->
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button"
+                (click)="menuOpen.set(!menuOpen())" aria-label="Toggle menu">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+
+        <div class="topbar-title d-none d-md-block">Sahyadri Industrial Consultancy</div>
+
+        <div class="ms-auto d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center gap-2">
+            <div class="avatar">{{ initial() }}</div>
+            <div class="lh-sm d-none d-sm-block">
+              <div class="fw-semibold small">{{ auth.name() }}</div>
+              @if (auth.name() !== roleLabel()) {
+                <div class="text-muted role">{{ roleLabel() }}</div>
+              }
+            </div>
+          </div>
+          <button class="btn btn-outline-danger btn-sm d-flex align-items-center gap-1"
+                  type="button" (click)="auth.logout()">
+            <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline">Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <router-outlet />
+      </main>
+    </div>
+  </div>

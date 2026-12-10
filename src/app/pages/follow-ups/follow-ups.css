@@ -1,0 +1,9 @@
+th { white-space: nowrap; }
+    .fu-stat { background: #fff; border: 1px solid #dfe4ec; border-left: 4px solid #1f5fd6;
+               border-radius: 10px; padding: 12px 16px; height: 100%; }
+    .fu-value { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+    .fu-label { font-size: 12px; color: #667085; margin-top: 4px; }
+    .fu-bad { border-left-color: #c62828; background: #fef2f2; }
+    .fu-bad .fu-value { color: #c62828; }
+    .nav-pills .nav-link { color: #344054; background: #fff; border: 1px solid #dfe4ec; font-size: 13px; }
+    .nav-pills .nav-link.active { background: #1f5fd6; border-color: #1f5fd6; color: #fff; }

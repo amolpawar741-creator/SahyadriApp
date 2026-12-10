@@ -1,0 +1,58 @@
+<div class="form-wrap">
+    <div class="mb-4">
+      <h1 class="h3 fw-bold mb-1">{{ id ? 'Edit customer' : 'Applicant / Company Profile' }}</h1>
+      <p class="text-muted mb-0">Fields marked <span class="text-danger">*</span> are required.</p>
+    </div>
+    <form [formGroup]="f" (ngSubmit)="save()" novalidate>
+      @for (s of sections; track s.title; let i = $index) {
+        <section class="card border-0 shadow-sm mb-4">
+          <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+            <span class="step">{{ i + 1 }}</span><span class="fw-semibold">{{ s.title }}</span>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              @for (c of s.fields; track c.k) {
+                <div [class]="col(c)">
+                  <label class="form-label" [for]="c.k">{{ c.l }}@if (c.req) {<span class="text-danger"> *</span>}</label>
+                  @if (c.select === 'agent') {
+                    <select class="form-select" [id]="c.k" [formControlName]="c.k">
+                      <option [ngValue]="null">Unassigned</option>
+                      @for (a of agents(); track a.id) { <option [ngValue]="a.id">{{ a.name }} ({{ a.agentCode }})</option> }
+                    </select>
+                  } @else if (c.select === 'district') {
+                    <select class="form-select" [id]="c.k" [formControlName]="c.k">
+                      <option value="">Select District</option>
+                      @for (d of districts(); track d) { <option [value]="d">{{ d }}</option> }
+                    </select>
+                  } @else if (c.select === 'industryArea') {
+                    <select class="form-select" [id]="c.k" [formControlName]="c.k">
+                      <option value="">{{ f.controls.district.value ? 'Select Industry / MIDC Area' : 'Select District First' }}</option>
+                      @for (a of areas(); track a) { <option [value]="a">{{ a }}</option> }
+                    </select>
+                  } @else if (c.select === 'plot') {
+                    <select class="form-select" [id]="c.k" [formControlName]="c.k">
+                      <option value="">{{ f.controls.industryArea.value ? 'Select Plot' : 'Select Area First' }}</option>
+                      @for (p of plots(); track p) { <option [value]="p">{{ p }}</option> }
+                    </select>
+                  } @else if (c.t === 'textarea') {
+                    <textarea class="form-control" [id]="c.k" [formControlName]="c.k" rows="3" [class.is-invalid]="invalid(c.k)"></textarea>
+                  } @else {
+                    <input class="form-control" [id]="c.k" [formControlName]="c.k" [type]="c.t ?? 'text'" [class.is-invalid]="invalid(c.k)">
+                  }
+                  @if (invalid(c.k)) { <div class="invalid-feedback d-block">{{ errMsg(c.k) }}</div> }
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      }
+      @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+      <div class="action-bar d-flex gap-2 justify-content-end">
+        <a class="btn btn-outline-secondary px-4" routerLink="/customers">Cancel</a>
+        <button class="btn btn-primary px-4" [disabled]="saving()">
+          @if (saving()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Saving... }
+          @else { Save customer }
+        </button>
+      </div>
+    </form>
+  </div>

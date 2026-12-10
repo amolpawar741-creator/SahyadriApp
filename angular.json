@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "SahyadriApp": {
+    "temp-app": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -25,7 +25,12 @@
               }
             ],
             "styles": [
+              "node_modules/bootstrap/dist/css/bootstrap.min.css",
+              "node_modules/bootstrap-icons/font/bootstrap-icons.css",
               "src/styles.css"
+            ],
+            "scripts": [
+              "node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"
             ]
           },
           "configurations": {
@@ -56,10 +61,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "SahyadriApp:build:production"
+              "buildTarget": "temp-app:build:production"
             },
             "development": {
-              "buildTarget": "SahyadriApp:build:development"
+              "buildTarget": "temp-app:build:development"
             }
           },
           "defaultConfiguration": "development"

@@ -1,3 +1,34 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth-guard';
+import { adminOnlyGuard } from './core/guards/role-guard';
 
-export const routes: Routes = [];
+// Agents can open: customers (list / new / edit / detail) and quotations.
+// Everything marked adminOnlyGuard redirects agents to /customers.
+//
+// Structure assumed (Angular 20 CLI): pages/<name>/<name>.ts  exporting class <Name>
+export const routes: Routes = [
+  { path: 'login', loadComponent: () => import('./pages/login/login').then(m => m.Login) },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('./layout/shell/shell').then(m => m.Shell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+
+      // ---- admin only ----
+      { path: 'dashboard', canActivate: [adminOnlyGuard], loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.Dashboard) },
+      { path: 'agents',    canActivate: [adminOnlyGuard], loadComponent: () => import('./pages/agents/agents').then(m => m.Agents) },
+      { path: 'followups', canActivate: [adminOnlyGuard], loadComponent: () => import('./pages/follow-ups/follow-ups').then(m => m.FollowUps) },
+      { path: 'plots',     canActivate: [adminOnlyGuard], loadComponent: () => import('./pages/plots/plots').then(m => m.Plots) },
+      { path: 'midc-sync', canActivate: [adminOnlyGuard], loadComponent: () => import('./pages/midc-sync/midc-sync').then(m => m.MidcSync) },
+
+      // ---- admin + agent ----
+      { path: 'customers',          loadComponent: () => import('./pages/customers/customers').then(m => m.Customers) },
+      { path: 'customers/new',      loadComponent: () => import('./pages/customer-form/customer-form').then(m => m.CustomerForm) },
+      { path: 'customers/:id/edit', loadComponent: () => import('./pages/customer-form/customer-form').then(m => m.CustomerForm) },
+      { path: 'customers/:id',      loadComponent: () => import('./pages/customer-detail/customer-detail').then(m => m.CustomerDetail) },
+      { path: 'quotations',         loadComponent: () => import('./pages/quotations/quotations').then(m => m.Quotations) },
+    ]
+  },
+  { path: '**', redirectTo: '' }
+];
