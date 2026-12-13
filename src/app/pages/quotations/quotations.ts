@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api } from '../../core/service/api';
@@ -21,6 +21,23 @@ private api = inject(Api);
   customers = signal<any[]>([]);
   plots = signal<any[]>([]);
   plotNote = signal('');
+
+  private static readonly DEFAULT_SCHEDULE = [
+    { milestone: 'MOU Signing / Work Commencement', percent: 5 },
+    { milestone: 'Application / Documentation / Processing Stage', percent: 5 },
+    { milestone: 'LAC / Offer Stage', percent: 50 },
+    { milestone: 'Allotment / Compliance Stage', percent: 25 },
+    { milestone: 'Final Coordination / Possession Support', percent: 15 }
+  ];
+  schedule = signal<{ milestone: string; percent: number }[]>(Quotations.DEFAULT_SCHEDULE.map(r => ({ ...r })));
+  scheduleTotal = computed(() => Math.round(this.schedule().reduce((s, r) => s + (+r.percent || 0), 0) * 100) / 100);
+  scheduleOk = computed(() => this.schedule().length > 0 && this.scheduleTotal() === 100 && this.schedule().every(r => r.milestone.trim()));
+
+  setRow(i: number, field: 'milestone' | 'percent', value: any) {
+    this.schedule.update(rows => rows.map((r, k) => k === i ? { ...r, [field]: field === 'percent' ? +value : value } : r));
+  }
+  addRow() { this.schedule.update(rows => [...rows, { milestone: '', percent: 0 }]); }
+  removeRow(i: number) { this.schedule.update(rows => rows.filter((_, k) => k !== i)); }
   rows = signal<any[]>([]);
   error = signal('');
   saving = signal(false);
@@ -93,19 +110,21 @@ private api = inject(Api);
     const v = this.f.getRawValue();
     const area = +(v.areaSqm ?? 0);
     const fee = area * +(v.consultancyRate ?? 0);
-    return { plot: area * +(v.midcRate ?? 0), fee, total: fee, balance: fee - +(v.advanceAmount ?? 0) };
+    const plot = area * +(v.midcRate ?? 0);
+    return { plot, fee, commercial: plot + fee, balance: fee - +(v.advanceAmount ?? 0) };
   }
 
   create() {
-    if (this.f.invalid || this.saving()) return;
+    if (this.f.invalid || this.saving() || !this.scheduleOk()) return;
     const v = this.f.getRawValue();
     this.saving.set(true);
-    this.api.post<any>('quotations', { ...v, validUntil: v.validUntil || null }).subscribe({
+    this.api.post<any>('quotations', { ...v, validUntil: v.validUntil || null, paymentSchedule: JSON.stringify(this.schedule()) }).subscribe({
       next: q => {
         this.saving.set(false);
         this.error.set('');
         this.f.reset(this.defaults);
         this.plots.set([]); this.plotNote.set('');
+        this.schedule.set(Quotations.DEFAULT_SCHEDULE.map(r => ({ ...r })));
         this.load();
         this.downloadMou(v.customerId!, q?.id);
       },

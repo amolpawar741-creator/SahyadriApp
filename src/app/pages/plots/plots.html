@@ -61,7 +61,7 @@
                   <label class="form-label" for="pn">Plot number <span class="text-danger">*</span></label>
                   <select id="pn" class="form-select" formControlName="plotNumber" (change)="onPlot()">
                     <option value="">Select plot</option>
-                    @for (x of midcPlots(); track $index) { <option [value]="x.plotNumber">{{ x.plotNumber }}</option> }
+                    @for (x of midcPlots(); track $index) { <option [value]="x.id">{{ x.plotNumber }}</option> }
                   </select>
                 </div>
                 <div class="col-12">

@@ -1,12 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { of, switchMap } from 'rxjs';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { Api } from '../../core/service/api';
 import { Agent } from '../../core/models';
 
 interface Field { k: string; l: string; t?: string; req?: boolean; select?: 'agent' | 'district' | 'industryArea' | 'plot'; span?: number; }
 interface Section { title: string; fields: Field[]; }
+interface PlotOption { id: number; plotNumber: string; areaSqm?: number | null; ratePerSqm?: number | null; }
 const NO_DISTRICT = 'District not set';
 
 @Component({
@@ -16,7 +17,7 @@ const NO_DISTRICT = 'District not set';
   styleUrl: './customer-form.css',
 })
 export class CustomerForm implements OnInit {
- private fb = inject(FormBuilder);
+  private fb = inject(FormBuilder);
   private api = inject(Api);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -25,7 +26,8 @@ export class CustomerForm implements OnInit {
   agents = signal<Agent[]>([]);
   districts = signal<string[]>([]);
   areas = signal<string[]>([]);
-  plots = signal<string[]>([]);
+  plots = signal<PlotOption[]>([]);
+  loadingPlots = signal(false);
   error = signal('');
   saving = signal(false);
   submitted = signal(false);
@@ -43,12 +45,12 @@ export class CustomerForm implements OnInit {
       { k: 'leadSource', l: 'Lead source' },
       { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' } ] },
     { title: 'Company Details', fields: [
-      { k: 'companyName', l: 'Company Name' },
+      { k: 'companyName', l: 'Company Name', req: true },          // the API requires CompanyName
       { k: 'industryType', l: 'Industry type' },
       { k: 'website', l: 'Website' },
       { k: 'district', l: 'District', select: 'district' },
       { k: 'industryArea', l: 'Industry / MIDC Area', select: 'industryArea' },
-      { k: 'plotNumber', l: 'Plot number', select: 'plot' },
+      { k: 'midcPlotRecordId', l: 'Plot number', select: 'plot' },
       { k: 'city', l: 'City' },
       { k: 'state', l: 'State' },
       { k: 'address', l: 'Company address', t: 'textarea', span: 2 } ] }
@@ -64,11 +66,11 @@ export class CustomerForm implements OnInit {
     address: [''],
     city: [''],
     district: [''],
-    industryArea: [''],
-    plotNumber: [''],
+    industryArea: [''],                              // only filters the plot list; not saved
+    midcPlotRecordId: [null as number | null],
     state: ['Maharashtra'],
     industryType: [''],
-    companyName: [''],
+    companyName: ['', Validators.required],
     website: [''],
     leadSource: [''],
     enquiryDate: [new Date().toISOString().slice(0, 10)],
@@ -76,6 +78,10 @@ export class CustomerForm implements OnInit {
   });
 
   col(c: Field) { return c.span === 2 ? 'col-12 col-md-8' : 'col-12 col-sm-6 col-md-4'; }
+
+  plotLabel(p: PlotOption) {
+    return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} sq m` : p.plotNumber;
+  }
 
   invalid(k: string) {
     const c = this.f.get(k);
@@ -91,19 +97,28 @@ export class CustomerForm implements OnInit {
     return 'Check this field';
   }
 
-  // keep an older saved value selectable even if it is not in the MIDC list
   private withSaved(list: string[], saved?: string | null) {
     return saved && !list.includes(saved) ? [saved, ...list] : list;
   }
 
+  // catchError keeps the valueChanges pipeline alive if one request fails
   private areas$(district?: string | null) {
-    return district ? this.api.get<string[]>('plot-options/areas', { district }) : of([] as string[]);
+    return district
+      ? this.api.get<string[]>('plot-options/areas', { district }).pipe(catchError(() => of([] as string[])))
+      : of([] as string[]);
   }
 
   private plots$(area?: string | null) {
     return area
-      ? this.api.get<any[]>('plot-options/plots', { area }).pipe(switchMap(p => of(p.map(x => x.plotNumber as string))))
-      : of([] as string[]);
+      ? this.api.get<any[]>('plot-options/plots', { area }).pipe(
+          map(p => (p ?? []).filter(x => x.id).map(x => ({
+            id: x.id as number,
+            plotNumber: x.plotNumber as string,
+            areaSqm: x.areaSqm as number | null,
+            ratePerSqm: x.ratePerSqm as number | null
+          } as PlotOption))),
+          catchError(() => of([] as PlotOption[])))
+      : of([] as PlotOption[]);
   }
 
   ngOnInit() {
@@ -111,7 +126,6 @@ export class CustomerForm implements OnInit {
     this.api.get<string[]>('plot-options/districts').subscribe(d =>
       this.districts.set(this.withSaved(d, this.f.controls.district.value)));
 
-    // switchMap drops late replies from an earlier selection
     this.f.controls.district.valueChanges.pipe(switchMap(d => {
       this.f.patchValue({ industryArea: '' });
       this.areas.set([]);
@@ -119,19 +133,29 @@ export class CustomerForm implements OnInit {
     })).subscribe(a => this.areas.set(a));
 
     this.f.controls.industryArea.valueChanges.pipe(switchMap(a => {
-      this.f.patchValue({ plotNumber: '' });
+      this.f.patchValue({ midcPlotRecordId: null });
       this.plots.set([]);
+      this.loadingPlots.set(!!a);
       return this.plots$(a);
-    })).subscribe(p => this.plots.set(p));
+    })).subscribe(p => { this.plots.set(p); this.loadingPlots.set(false); });
 
     this.id = +(this.route.snapshot.paramMap.get('id') ?? 0);
     if (this.id) {
       this.api.get<any>(`customers/${this.id}`).subscribe(c => {
-        const district = c.district || (c.industryArea ? NO_DISTRICT : '');
-        this.f.patchValue({ ...c, district, enquiryDate: c.enquiryDate?.slice(0, 10) }, { emitEvent: false });
+        const rec = c.midcPlotRecord;
+        const area: string = rec?.industrialArea ?? c.industryArea ?? '';
+        const district: string = rec?.district || c.district || (area ? NO_DISTRICT : '');
+        this.f.patchValue({
+          ...c, district, industryArea: area, midcPlotRecordId: c.midcPlotRecordId ?? null,
+          enquiryDate: c.enquiryDate?.slice(0, 10)
+        }, { emitEvent: false });
+
         this.districts.update(d => this.withSaved(d, district));
-        this.areas$(district).subscribe(a => this.areas.set(this.withSaved(a, c.industryArea)));
-        this.plots$(c.industryArea).subscribe(p => this.plots.set(this.withSaved(p, c.plotNumber)));
+        this.areas$(district).subscribe(a => this.areas.set(this.withSaved(a, area)));
+        this.plots$(area).subscribe(list => {
+          if (rec && !list.some(x => x.id === rec.id)) list = [{ id: rec.id, plotNumber: rec.plotNumber, areaSqm: rec.areaSqm, ratePerSqm: rec.ratePerSqm }, ...list];
+          this.plots.set(list);
+        });
       });
     }
   }
@@ -146,7 +170,7 @@ export class CustomerForm implements OnInit {
     this.saving.set(true);
     this.error.set('');
 
-    const raw = this.f.getRawValue();
+    const { industryArea, ...raw } = this.f.getRawValue();
     const body = { ...raw, district: raw.district === NO_DISTRICT ? '' : raw.district };
     const req = this.id ? this.api.put(`customers/${this.id}`, body) : this.api.post<any>('customers', body);
 

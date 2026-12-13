@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/service/api';
-import { Agent,label,Paged,STAGES } from '../../core/models';
+import { Agent, label, Paged, STAGES } from '../../core/models';
 
 @Component({
   selector: 'app-customers',
@@ -12,47 +12,73 @@ import { Agent,label,Paged,STAGES } from '../../core/models';
   styleUrl: './customers.css',
 })
 export class Customers implements OnInit {
-private api = inject(Api);
-  stages = STAGES; label = label;
-  search = ''; stage = ''; agentId = '';
+  private api = inject(Api);
+
+  stages = STAGES;
+  label = label;
+
+  search = '';
+  stage = '';
+  agentId: number | null = null;
+
   data = signal<Paged<any> | null>(null);
   agents = signal<Agent[]>([]);
+  loading = signal(false);
+  error = signal<string | null>(null);
 
   ngOnInit() {
-    // 1) load agents for the dropdown, 2) load customers (no agent filter yet)
-    this.api.get<Agent[]>('agents', { activeOnly: true })
-      .subscribe(a => this.agents.set(a));
+    // all agents (not only active) so customers of deactivated agents can still be filtered
+    this.api.get<Agent[]>('agents').subscribe({
+      next: a => this.agents.set(a),
+      error: e => console.error('Failed to load agents', e),
+    });
     this.load(1);
   }
 
   /** Only sends filters that have a value, so "All" doesn't send empty params. */
-  q = () => {
+  buildParams(): Record<string, any> {
     const params: Record<string, any> = {};
     if (this.search.trim()) params['search'] = this.search.trim();
-    if (this.stage)         params['stage'] = this.stage;
-    if (this.agentId)       params['agentId'] = this.agentId;   // selected agent's id -> customers API
+    if (this.stage) params['stage'] = this.stage;
+    if (this.agentId !== null && this.agentId !== undefined) params['agentId'] = this.agentId;
     return params;
-  };
-
-  load(page: number) {
-    this.api.get<Paged<any>>('customers', { ...this.q(), page })
-      .subscribe(r => this.data.set(r));
   }
- 
-  onAgentChange(id: string) {
+
+  load(page: number = 1) {
+    this.loading.set(true);
+    this.error.set(null);
+
+    this.api.get<Paged<any>>('customers', { ...this.buildParams(), page }).subscribe({
+      next: r => {
+        this.data.set(r);
+        this.loading.set(false);
+      },
+      error: e => {
+        console.error('Failed to load customers', e);
+        this.error.set(e?.error?.message ?? `Failed to load customers (${e?.status ?? 'network error'})`);
+        this.loading.set(false);
+      },
+    });
+  }
+
+  onAgentChange(id: number | null) {
     this.agentId = id;
-    this.load(1);   // filter changed -> back to first page
+    this.load(1); // filter changed -> back to first page
   }
 
   onStageChange(stage: string) {
-    this.stage = stage;
+    this.stage = stage ?? '';
     this.load(1);
   }
 
   clearFilters() {
-    this.search = ''; this.stage = ''; this.agentId = '';
+    this.search = '';
+    this.stage = '';
+    this.agentId = null;
     this.load(1);
   }
 
-  export() { this.api.download('customers/export', 'customers.xlsx', this.q()); }
+  export() {
+    this.api.download('customers/export', 'customers.xlsx', this.buildParams());
+  }
 }
