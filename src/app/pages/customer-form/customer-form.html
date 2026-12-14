@@ -19,18 +19,41 @@
               <option [ngValue]="null">Unassigned</option>
               @for (a of agents(); track a.id) { <option [ngValue]="a.id">{{ a.name }} ({{ a.agentCode }})</option> }
             </select>
-            } @else if (c.select === 'district') {
-            <select class="form-select" [id]="c.k" [formControlName]="c.k">
+            } @else {
+            <input class="form-control" [id]="c.k" [formControlName]="c.k" [type]="c.t ?? 'text'"
+              [class.is-invalid]="invalid(c.k)">
+            }
+            @if (invalid(c.k)) { <div class="invalid-feedback d-block">{{ errMsg(c.k) }}</div> }
+          </div>
+          }
+        </div>
+      </div>
+    </section>
+    }
+
+    <section class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+        <span class="step">{{ sections.length + 1 }}</span><span class="fw-semibold">Enquiry Details</span>
+      </div>
+      <div class="card-body p-4">
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label" for="district">District</label>
+            <select class="form-select" id="district" formControlName="district">
               <option value="">Select District</option>
               @for (d of districts(); track d) { <option [value]="d">{{ d }}</option> }
             </select>
-            } @else if (c.select === 'industryArea') {
-            <select class="form-select" [id]="c.k" [formControlName]="c.k">
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label" for="industryArea">Industry / MIDC Area</label>
+            <select class="form-select" id="industryArea" formControlName="industryArea">
               <option value="">{{ f.controls.district.value ? 'Select Industry / MIDC Area' : 'Select District First' }}</option>
               @for (a of areas(); track a) { <option [value]="a">{{ a }}</option> }
             </select>
-            } @else if (c.select === 'plot') {
-            <select class="form-select" [id]="c.k" [formControlName]="c.k" (change)="fillFromPlot()">
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label" for="midcPlotRecordId">Plot number</label>
+            <select class="form-select" id="midcPlotRecordId" formControlName="midcPlotRecordId" (change)="fillFromPlot()">
               <option [ngValue]="null">{{ !f.controls.industryArea.value ? 'Select Area First' : loadingPlots() ? 'Loading plots...' : 'Select Plot' }}</option>
               @for (p of plots(); track p.id) { <option [ngValue]="p.id">{{ plotLabel(p) }}</option> }
             </select>
@@ -47,23 +70,9 @@
               }
               @if (plotError()) { <div class="text-danger small">{{ plotError() }}</div> }
             }
-            } @else {
-            <input class="form-control" [id]="c.k" [formControlName]="c.k" [type]="c.t ?? 'text'"
-              [class.is-invalid]="invalid(c.k)">
-            }
-            @if (invalid(c.k)) { <div class="invalid-feedback d-block">{{ errMsg(c.k) }}</div> }
           </div>
-          }
         </div>
-      </div>
-    </section>
-    }
 
-    <section class="card border-0 shadow-sm mb-4">
-      <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
-        <span class="step">{{ sections.length + 1 }}</span><span class="fw-semibold">Consultancy fee payment schedule</span>
-      </div>
-      <div class="card-body p-4">
         <div class="row g-3 mb-3">
           <div class="col-12 col-md-4">
             <label class="form-label" for="areaSqm">Area (sq m)</label>
@@ -78,8 +87,10 @@
             <input id="consultancyRate" type="number" min="0" class="form-control" formControlName="consultancyRate">
           </div>
         </div>
+
         <p class="mb-3">MIDC plot value: <strong>₹{{ plotValue() | number:'1.0-2' }}</strong>
           &nbsp;·&nbsp; Total consultancy fee: <strong>₹{{ fee() | number:'1.0-2' }}</strong></p>
+
         <div class="table-responsive">
           <table class="table table-bordered align-middle mb-2">
             <thead class="table-light"><tr><th>Stage</th><th>Milestone</th><th>%</th><th class="text-end">Amount (₹)</th><th></th></tr></thead>

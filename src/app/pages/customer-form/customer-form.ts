@@ -6,7 +6,7 @@ import { catchError, map, of, switchMap } from 'rxjs';
 import { Api } from '../../core/service/api';
 import { Agent } from '../../core/models';
 
-interface Field { k: string; l: string; t?: string; req?: boolean; select?: 'agent' | 'district' | 'industryArea' | 'plot'; span?: number; }
+interface Field { k: string; l: string; t?: string; req?: boolean; select?: 'agent'; span?: number; }
 interface Section { title: string; fields: Field[]; }
 interface PlotOption { id: number; plotNumber: string; areaSqm?: number | null; ratePerSqm?: number | null; }
 interface Stage { milestone: string; percent: number; }
@@ -58,11 +58,7 @@ export class CustomerForm implements OnInit {
     { title: 'RO Details', fields: [
       { k: 'agentId', l: 'Assigned agent', select: 'agent' },
       { k: 'leadSource', l: 'Lead source' },
-      { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' } ] },
-    { title: 'Plot Details', fields: [
-      { k: 'district', l: 'District', select: 'district' },
-      { k: 'industryArea', l: 'Industry / MIDC Area', select: 'industryArea' },
-      { k: 'midcPlotRecordId', l: 'Plot number', select: 'plot' } ] }
+      { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' } ] }
   ];
 
   // companyName, industryType, website, city, state and address have no inputs;
