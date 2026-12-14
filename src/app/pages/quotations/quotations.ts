@@ -169,8 +169,9 @@ private api = inject(Api);
   // opens the PDF in a new tab; falls back to a download link if the popup is blocked
   private openPdf(path: string, filename: string, fromClick = false, params?: Record<string, any>) {
     const tab = fromClick ? window.open('', '_blank') : null;
+    //const tab=""
     if (tab) tab.document.write('<p style="font-family:sans-serif">Preparing PDF…</p>');
-
+debugger;
     this.api.blob(path, params).subscribe({
       next: blob => {
         if (blob.type && !blob.type.includes('pdf')) {

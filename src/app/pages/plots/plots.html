@@ -1,4 +1,4 @@
-  <div class="container-fluid py-3">
+<div class="container-fluid py-3">
     <h1 class="h3 fw-bold mb-4">MIDC plots</h1>
     <form class="card shadow-sm mb-4" [formGroup]="plot" (ngSubmit)="addPlot()">
           <div class="card-header py-3 fw-semibold">Add plot</div>
@@ -12,17 +12,20 @@
                   <label class="btn btn-outline-primary" for="m2">Enter manually</label>
                 </div>
                 @if (manual()) {
-                  <div class="form-text mt-2">For plots that are not on the MIDC land bank site. Type a new district, area or plot number, or pick a suggestion.</div>
+                  <div class="form-text mt-2">For plots that are not on the MIDC land bank site. Pick the district, then type a new area or plot number, or pick a suggestion.</div>
                 }
               </div>
 
+              <!-- District is a dropdown in both tabs, so the selection carries over when you switch -->
+              <div class="col-12 col-md-4">
+                <label class="form-label" for="pd">District <span class="text-danger">*</span></label>
+                <select id="pd" class="form-select" formControlName="district" (change)="onDistrictChange()">
+                  <option value="">Select district</option>
+                  @for (x of districts(); track $index) { <option [value]="x">{{ x }}</option> }
+                </select>
+              </div>
+
               @if (manual()) {
-                <div class="col-12 col-md-4">
-                  <label class="form-label" for="pd">District <span class="text-danger">*</span></label>
-                  <input id="pd" class="form-control" formControlName="district" list="dl-districts" autocomplete="off"
-                         placeholder="Type or pick district" (input)="onDistrictTyped()">
-                  <datalist id="dl-districts">@for (x of districts(); track $index) { <option [value]="x"></option> }</datalist>
-                </div>
                 <div class="col-12 col-md-4">
                   <label class="form-label" for="pm">Industrial area <span class="text-danger">*</span></label>
                   <input id="pm" class="form-control" formControlName="area" list="dl-areas" autocomplete="off"
@@ -44,13 +47,6 @@
                 </div>
               } @else {
                 <div class="col-12 col-md-4">
-                  <label class="form-label" for="pd">District <span class="text-danger">*</span></label>
-                  <select id="pd" class="form-select" formControlName="district" (change)="onDistrict()">
-                    <option value="">Select district</option>
-                    @for (x of districts(); track $index) { <option [value]="x">{{ x }}</option> }
-                  </select>
-                </div>
-                <div class="col-12 col-md-4">
                   <label class="form-label" for="pm">Industrial area <span class="text-danger">*</span></label>
                   <select id="pm" class="form-select" formControlName="area" (change)="onArea()">
                     <option value="">Select industrial area</option>
@@ -61,7 +57,7 @@
                   <label class="form-label" for="pn">Plot number <span class="text-danger">*</span></label>
                   <select id="pn" class="form-select" formControlName="plotNumber" (change)="onPlot()">
                     <option value="">Select plot</option>
-                    @for (x of midcPlots(); track $index) { <option [value]="x.id">{{ x.plotNumber }}</option> }
+                    @for (x of midcPlots(); track $index) { <option [value]="x.plotNumber">{{ x.plotNumber }}</option> }
                   </select>
                 </div>
                 <div class="col-12">

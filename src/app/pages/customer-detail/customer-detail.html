@@ -1,4 +1,4 @@
- @if (c(); as c) {
+@if (c(); as c) {
   <div class="container-fluid py-3">
 
     <!-- Header -->
@@ -48,7 +48,12 @@
                 <li class="list-group-item px-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
                   <span>
                     <span class="fw-medium">{{ r.plotCategory }}</span>
-                    <span class="text-muted"> · {{ r.requiredAreaSqm | number }} sq m · {{ r.requiredDistrict }}</span>
+                    <span class="text-muted">
+                      · {{ r.requiredAreaSqm | number }} sq m
+                      @if (r.requiredDistrict) { · {{ r.requiredDistrict }} }
+                      @if (r.requiredIndustrialArea) { · {{ r.requiredIndustrialArea }} }
+                      @if (r.requiredPlotNumber) { · Plot {{ r.requiredPlotNumber }} }
+                    </span>
                   </span>
                   <button class="btn btn-sm btn-outline-primary" (click)="match(r.id)">Find plots</button>
                 </li>
@@ -60,20 +65,42 @@
             <form [formGroup]="req" (ngSubmit)="addReq()" class="row g-2 align-items-end">
               <div class="col-12 col-md-4">
                 <label class="form-label" for="rd">District</label>
-                <input id="rd" class="form-control" formControlName="requiredDistrict">
+                <select id="rd" class="form-select" formControlName="requiredDistrict">
+                  <option value="">Select District</option>
+                  @for (d of districts(); track d) { <option [value]="d">{{ d }}</option> }
+                </select>
               </div>
-              <div class="col-6 col-md-3">
+              <div class="col-12 col-md-4">
+                <label class="form-label" for="rarea">Industry / MIDC area</label>
+                <select id="rarea" class="form-select" formControlName="requiredIndustrialArea">
+                  <option value="">{{ req.controls.requiredDistrict.value ? 'Select Industry / MIDC Area' : 'Select District First' }}</option>
+                  @for (a of areas(); track a) { <option [value]="a">{{ a }}</option> }
+                </select>
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label" for="rplot">Plot number</label>
+                <select id="rplot" class="form-select" formControlName="midcPlotRecordId">
+                  <option [ngValue]="null">{{ !req.controls.requiredIndustrialArea.value ? 'Select Area First' : loadingPlots() ? 'Loading plots...' : 'Select Plot' }}</option>
+                  @for (p of plots(); track p.id) { <option [ngValue]="p.id">{{ plotLabel(p) }}</option> }
+                </select>
+                @if (req.controls.requiredIndustrialArea.value && !loadingPlots() && !plots().length) {
+                  <div class="form-text text-warning">No plots found for this area.</div>
+                }
+              </div>
+              <div class="col-6 col-md-4">
                 <label class="form-label" for="ra">Area (sq m)</label>
                 <input id="ra" type="number" class="form-control" formControlName="requiredAreaSqm">
               </div>
-              <div class="col-6 col-md-3">
+              <!-- <div class="col-6 col-md-3">
                 <label class="form-label" for="rb">Budget (₹)</label>
                 <input id="rb" type="number" class="form-control" formControlName="budget">
-              </div>
+              </div> -->
               <div class="col-12 col-md-2">
                 <button class="btn btn-primary w-100" [disabled]="req.invalid">Add</button>
               </div>
+              <div class="col-12 form-text">Pre-filled with the plot saved on this customer. Change it to discuss another plot.</div>
             </form>
+            @if (reqError()) { <div class="alert alert-danger py-2 mt-2 mb-0" role="alert">{{ reqError() }}</div> }
 
             @if (matches().length) {
               <h3 class="h6 mt-4 mb-2">Matching plots</h3>
