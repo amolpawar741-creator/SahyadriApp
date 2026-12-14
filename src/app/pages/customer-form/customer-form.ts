@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DecimalPipe } from '@angular/common';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { Api } from '../../core/service/api';
@@ -8,11 +9,19 @@ import { Agent } from '../../core/models';
 interface Field { k: string; l: string; t?: string; req?: boolean; select?: 'agent' | 'district' | 'industryArea' | 'plot'; span?: number; }
 interface Section { title: string; fields: Field[]; }
 interface PlotOption { id: number; plotNumber: string; areaSqm?: number | null; ratePerSqm?: number | null; }
+interface Stage { milestone: string; percent: number; }
 const NO_DISTRICT = 'District not set';
+const DEFAULT_SCHEDULE: Stage[] = [
+  { milestone: 'MOU Signing / Work Commencement', percent: 5 },
+  { milestone: 'Application / Documentation / Processing Stage', percent: 5 },
+  { milestone: 'LAC / Offer Stage', percent: 50 },
+  { milestone: 'Allotment / Compliance Stage', percent: 25 },
+  { milestone: 'Final Coordination / Possession Support', percent: 15 }
+];
 
 @Component({
   selector: 'app-customer-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, DecimalPipe],
   templateUrl: './customer-form.html',
   styleUrl: './customer-form.css',
 })
@@ -32,6 +41,12 @@ export class CustomerForm implements OnInit {
   saving = signal(false);
   submitted = signal(false);
 
+  schedule = signal<Stage[]>(DEFAULT_SCHEDULE.map(r => ({ ...r })));
+  showManual = signal(false);
+  addingPlot = signal(false);
+  plotError = signal('');
+  manualPlot = '';
+
   sections: Section[] = [
     { title: 'Applicant Basic Details', fields: [
       { k: 'applicantName', l: 'Company Owner/Head/Current Lessee', req: true },
@@ -44,18 +59,14 @@ export class CustomerForm implements OnInit {
       { k: 'agentId', l: 'Assigned agent', select: 'agent' },
       { k: 'leadSource', l: 'Lead source' },
       { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' } ] },
-    { title: 'Company Details', fields: [
-      { k: 'companyName', l: 'Company Name', req: true },          // the API requires CompanyName
-      { k: 'industryType', l: 'Industry type' },
-      { k: 'website', l: 'Website' },
+    { title: 'Plot Details', fields: [
       { k: 'district', l: 'District', select: 'district' },
       { k: 'industryArea', l: 'Industry / MIDC Area', select: 'industryArea' },
-      { k: 'midcPlotRecordId', l: 'Plot number', select: 'plot' },
-      { k: 'city', l: 'City' },
-      { k: 'state', l: 'State' },
-      { k: 'address', l: 'Company address', t: 'textarea', span: 2 } ] }
+      { k: 'midcPlotRecordId', l: 'Plot number', select: 'plot' } ] }
   ];
 
+  // companyName, industryType, website, city, state and address have no inputs;
+  // they stay here so that editing an old customer does not erase them
   f = this.fb.group({
     applicantName: ['', Validators.required],
     contactPerson: ['', Validators.required],
@@ -70,17 +81,86 @@ export class CustomerForm implements OnInit {
     midcPlotRecordId: [null as number | null],
     state: ['Maharashtra'],
     industryType: [''],
-    companyName: ['', Validators.required],
+    companyName: [''],
     website: [''],
     leadSource: [''],
     enquiryDate: [new Date().toISOString().slice(0, 10)],
-    agentId: [null as number | null]
+    agentId: [null as number | null],
+    areaSqm: [0, Validators.min(0)],
+    midcRate: [0, Validators.min(0)],
+    consultancyRate: [0, Validators.min(0)]
   });
 
   col(c: Field) { return c.span === 2 ? 'col-12 col-md-8' : 'col-12 col-sm-6 col-md-4'; }
 
   plotLabel(p: PlotOption) {
     return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} sq m` : p.plotNumber;
+  }
+
+  // ---------- payment schedule ----------
+  fee() { return +(this.f.value.areaSqm ?? 0) * +(this.f.value.consultancyRate ?? 0); }
+  plotValue() { return +(this.f.value.areaSqm ?? 0) * +(this.f.value.midcRate ?? 0); }
+  scheduleTotal() { return Math.round(this.schedule().reduce((s, r) => s + (+r.percent || 0), 0) * 100) / 100; }
+  scheduleOk() { return this.scheduleTotal() === 100 && this.schedule().every(r => r.milestone.trim()); }
+  setRow(i: number, field: keyof Stage, value: any) {
+    this.schedule.update(rows => rows.map((r, k) => k === i ? { ...r, [field]: field === 'percent' ? +value : value } : r));
+  }
+  addRow() { this.schedule.update(rows => [...rows, { milestone: '', percent: 0 }]); }
+  removeRow(i: number) { this.schedule.update(rows => rows.filter((_, k) => k !== i)); }
+
+  // ---------- plot ----------
+  fillFromPlot() {
+    this.showManual.set(false);
+    this.plotError.set('');
+    const p = this.plots().find(x => x.id === this.f.value.midcPlotRecordId);
+    if (p) this.f.patchValue({ areaSqm: p.areaSqm ?? 0, midcRate: p.ratePerSqm ?? 0 });
+  }
+
+  toggleManualPlot() {
+    const next = !this.showManual();
+    this.showManual.set(next);
+    this.plotError.set('');
+    this.manualPlot = '';
+    if (next) {
+      this.f.patchValue({
+        midcPlotRecordId: null,
+        areaSqm: 0,
+        midcRate: 0,
+        consultancyRate: 0
+      });
+    }
+  }
+
+  addManualPlot() {
+    const v = this.f.getRawValue();
+    const plotNumber = this.manualPlot.trim();
+    if (!plotNumber || !v.industryArea || this.addingPlot()) return;
+    this.addingPlot.set(true);
+    this.plotError.set('');
+    this.api.post<PlotOption>('plot-options/manual-plot', {
+      district: v.district === NO_DISTRICT ? '' : v.district,
+      industrialArea: v.industryArea, plotNumber,
+      areaSqm: +(v.areaSqm ?? 0), ratePerSqm: +(v.midcRate ?? 0)
+    }).subscribe({
+      next: p => {
+        this.addingPlot.set(false);
+        if (this.f.controls.industryArea.value !== v.industryArea) return; // area changed meanwhile
+        const addedPlot: PlotOption = {
+          ...p,
+          areaSqm: p.areaSqm ?? +(v.areaSqm ?? 0),
+          ratePerSqm: p.ratePerSqm ?? +(v.midcRate ?? 0)
+        };
+        this.plots.update(list => list.some(x => x.id === addedPlot.id) ? list : [addedPlot, ...list]);
+        this.f.patchValue({
+          midcPlotRecordId: addedPlot.id,
+          areaSqm: addedPlot.areaSqm ?? 0,
+          midcRate: addedPlot.ratePerSqm ?? 0
+        });
+        this.manualPlot = '';
+        this.showManual.set(false);
+      },
+      error: e => { this.addingPlot.set(false); this.plotError.set(e.error?.message ?? 'Could not add the plot.'); }
+    });
   }
 
   invalid(k: string) {
@@ -135,6 +215,7 @@ export class CustomerForm implements OnInit {
     this.f.controls.industryArea.valueChanges.pipe(switchMap(a => {
       this.f.patchValue({ midcPlotRecordId: null });
       this.plots.set([]);
+      this.showManual.set(false);
       this.loadingPlots.set(!!a);
       return this.plots$(a);
     })).subscribe(p => { this.plots.set(p); this.loadingPlots.set(false); });
@@ -146,8 +227,8 @@ export class CustomerForm implements OnInit {
         const area: string = rec?.industrialArea ?? c.industryArea ?? '';
         const district: string = rec?.district || c.district || (area ? NO_DISTRICT : '');
         this.f.patchValue({
-          ...c, district, industryArea: area, midcPlotRecordId: c.midcPlotRecordId ?? null,
-          enquiryDate: c.enquiryDate?.slice(0, 10)
+          ...c, applicantName: c.applicantName || c.companyName, district, industryArea: area,
+          midcPlotRecordId: c.midcPlotRecordId ?? null, enquiryDate: c.enquiryDate?.slice(0, 10)
         }, { emitEvent: false });
 
         this.districts.update(d => this.withSaved(d, district));
@@ -157,12 +238,24 @@ export class CustomerForm implements OnInit {
           this.plots.set(list);
         });
       });
+
+      this.api.get<any>(`customers/${this.id}/fee-schedule`).subscribe({
+        next: s => {
+          this.f.patchValue({ areaSqm: s.areaSqm, midcRate: s.midcRate, consultancyRate: s.consultancyRate });
+          if (s.paymentSchedule) {
+            this.schedule.set(JSON.parse(s.paymentSchedule).map((r: any) =>
+              ({ milestone: r.Milestone ?? r.milestone, percent: r.Percent ?? r.percent })));
+          }
+        },
+        error: () => this.error.set('Could not load the payment schedule. Reload before saving.')
+      });
     }
   }
 
   save() {
+    if (this.saving()) return;
     this.submitted.set(true);
-    if (this.f.invalid) {
+    if (this.f.invalid || !this.scheduleOk()) {
       this.f.markAllAsTouched();
       this.error.set('Please fix the highlighted fields.');
       return;
@@ -170,19 +263,28 @@ export class CustomerForm implements OnInit {
     this.saving.set(true);
     this.error.set('');
 
-    const { industryArea, ...raw } = this.f.getRawValue();
-    const body = { ...raw, district: raw.district === NO_DISTRICT ? '' : raw.district };
+    const { industryArea, areaSqm, midcRate, consultancyRate, ...raw } = this.f.getRawValue();
+    const body = {
+      ...raw,
+      companyName: raw.applicantName,               // the API requires CompanyName
+      district: raw.district === NO_DISTRICT ? '' : raw.district
+    };
     const req = this.id ? this.api.put(`customers/${this.id}`, body) : this.api.post<any>('customers', body);
+
+    const fail = (e: any) => { this.saving.set(false); this.error.set(e.error?.message ?? 'Could not save.'); };
 
     req.subscribe({
       next: (r: any) => {
-        this.saving.set(false);
-        this.router.navigate(['/customers', this.id || r.id]);
+        this.id = this.id || r.id;                  // a retry updates instead of creating a duplicate
+        this.api.put(`customers/${this.id}/fee-schedule`, {
+          areaSqm: +(areaSqm ?? 0), midcRate: +(midcRate ?? 0), consultancyRate: +(consultancyRate ?? 0),
+          paymentSchedule: JSON.stringify(this.schedule())
+        }).subscribe({
+          next: () => { this.saving.set(false); this.router.navigate(['/customers', this.id]); },
+          error: fail
+        });
       },
-      error: e => {
-        this.saving.set(false);
-        this.error.set(e.error?.message ?? 'Could not save.');
-      }
+      error: fail
     });
   }
 }

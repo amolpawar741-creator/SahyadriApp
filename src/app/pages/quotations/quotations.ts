@@ -14,13 +14,14 @@ interface SendResponse { link: string; expiresAt: string; email?: ChannelResult 
   templateUrl: './quotations.html',
   styleUrl: './quotations.css',
 })
-export class Quotations implements OnInit{
-private api = inject(Api);
+export class Quotations implements OnInit {
+  private api = inject(Api);
   private fb = inject(FormBuilder);
 
   customers = signal<any[]>([]);
   plots = signal<any[]>([]);
   plotNote = signal('');
+  customerInfo = signal<any | null>(null);   // summary of the selected customer (from the customer screen)
 
   private static readonly DEFAULT_SCHEDULE = [
     { milestone: 'MOU Signing / Work Commencement', percent: 5 },
@@ -55,6 +56,7 @@ private api = inject(Api);
     midcRate: 0, consultancyRate: 0, advanceAmount: 0, validUntil: '', paymentTerms: ''
   };
 
+  // plotId holds a MidcPlotRecords id (it is sent to the API as midcPlotRecordId)
   f = this.fb.group({
     customerId: [this.defaults.customerId, Validators.required],
     plotId: [this.defaults.plotId],
@@ -79,30 +81,51 @@ private api = inject(Api);
     });
   }
 
+  // prefill everything the customer screen saved; every field stays editable
   onCustomer() {
     const customerId = this.f.controls.customerId.value;
     this.f.patchValue({ plotId: null, areaSqm: 0, midcRate: 0, consultancyRate: 0, advanceAmount: 0, validUntil: '', paymentTerms: '' });
     this.plots.set([]); this.plotNote.set(''); this.error.set(''); this.rows.set([]);
+    this.customerInfo.set(null);
+    this.schedule.set(Quotations.DEFAULT_SCHEDULE.map(r => ({ ...r })));
     this.load();
     if (!customerId) return;
 
-    this.api.get<any[]>(`quotations/customer-plots/${customerId}`).subscribe({
-      next: p => {
+    this.api.get<any>(`quotations/customer-defaults/${customerId}`).subscribe({
+      next: d => {
         if (this.f.controls.customerId.value !== customerId) return; // late reply
-        this.plots.set(p);
-        if (!p.length) this.plotNote.set('No plot is linked to this customer.');
-        if (p.length === 1) {
-          this.f.patchValue({ plotId: p[0].id });
-          this.fillFromPlot();
+        this.customerInfo.set(d);
+
+        this.plots.set(d.plot ? [d.plot] : []);
+        if (!d.plot) this.plotNote.set('No plot is linked to this customer.');
+
+        this.f.patchValue({
+          plotId: d.plot?.id ?? null,
+          areaSqm: d.areaSqm ?? 0,
+          midcRate: d.midcRate ?? 0,
+          consultancyRate: d.consultancyRate ?? 0
+        });
+
+        if (d.paymentSchedule) {
+          try {
+            const rows = JSON.parse(d.paymentSchedule).map((r: any) =>
+              ({ milestone: r.Milestone ?? r.milestone, percent: +(r.Percent ?? r.percent) }));
+            if (rows.length) this.schedule.set(rows);
+          } catch { /* keep the default schedule */ }
         }
       },
-      error: () => this.plotNote.set('Could not load this customer\u2019s plots.')
+      error: () => this.plotNote.set('Could not load this customer\u2019s details.')
     });
   }
 
+  // when another plot is picked: fill what that plot has, never wipe what is typed
   fillFromPlot() {
     const p = this.plots().find(x => x.id === this.f.value.plotId);
-    this.f.patchValue({ areaSqm: p?.areaSqm ?? 0, midcRate: p?.ratePerSqm ?? 0 });
+    if (!p) return;
+    this.f.patchValue({
+      areaSqm: p.areaSqm ?? this.f.value.areaSqm,
+      midcRate: p.ratePerSqm ?? this.f.value.midcRate
+    });
   }
 
   // mirrors the server-side formulas (server is the source of truth)
@@ -118,11 +141,19 @@ private api = inject(Api);
     if (this.f.invalid || this.saving() || !this.scheduleOk()) return;
     const v = this.f.getRawValue();
     this.saving.set(true);
-    this.api.post<any>('quotations', { ...v, validUntil: v.validUntil || null, paymentSchedule: JSON.stringify(this.schedule()) }).subscribe({
+    const body = {
+      ...v,
+      plotId: null,                          // old Plots table, not used any more
+      midcPlotRecordId: v.plotId,            // the id the API validates and saves
+      validUntil: v.validUntil || null,
+      paymentSchedule: JSON.stringify(this.schedule())
+    };
+    this.api.post<any>('quotations', body).subscribe({
       next: q => {
         this.saving.set(false);
         this.error.set('');
         this.f.reset(this.defaults);
+        this.customerInfo.set(null);
         this.plots.set([]); this.plotNote.set('');
         this.schedule.set(Quotations.DEFAULT_SCHEDULE.map(r => ({ ...r })));
         this.load();
@@ -169,9 +200,7 @@ private api = inject(Api);
   // opens the PDF in a new tab; falls back to a download link if the popup is blocked
   private openPdf(path: string, filename: string, fromClick = false, params?: Record<string, any>) {
     const tab = fromClick ? window.open('', '_blank') : null;
-    //const tab=""
     if (tab) tab.document.write('<p style="font-family:sans-serif">Preparing PDF…</p>');
-debugger;
     this.api.blob(path, params).subscribe({
       next: blob => {
         if (blob.type && !blob.type.includes('pdf')) {

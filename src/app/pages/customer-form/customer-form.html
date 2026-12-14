@@ -26,24 +26,27 @@
             </select>
             } @else if (c.select === 'industryArea') {
             <select class="form-select" [id]="c.k" [formControlName]="c.k">
-              <option value="">{{ f.controls.district.value ? 'Select Industry / MIDC Area' : 'Select District First' }}
-              </option>
+              <option value="">{{ f.controls.district.value ? 'Select Industry / MIDC Area' : 'Select District First' }}</option>
               @for (a of areas(); track a) { <option [value]="a">{{ a }}</option> }
             </select>
-            }
-            @else if (c.select === 'plot') {
-            <select class="form-select" [id]="c.k" [formControlName]="c.k">
-              <option [ngValue]="null">{{ !f.controls.industryArea.value ? 'Select Area First' : loadingPlots() ?
-                'Loading plots...' : 'Select Plot' }}</option>
+            } @else if (c.select === 'plot') {
+            <select class="form-select" [id]="c.k" [formControlName]="c.k" (change)="fillFromPlot()">
+              <option [ngValue]="null">{{ !f.controls.industryArea.value ? 'Select Area First' : loadingPlots() ? 'Loading plots...' : 'Select Plot' }}</option>
               @for (p of plots(); track p.id) { <option [ngValue]="p.id">{{ plotLabel(p) }}</option> }
             </select>
-            @if (f.controls.industryArea.value && !loadingPlots() && !plots().length) {
-            <div class="form-text text-warning">No plots found for this area.</div>
+            @if (f.controls.industryArea.value && !loadingPlots()) {
+              <button type="button" class="btn btn-link btn-sm px-0" (click)="toggleManualPlot()">
+                {{ showManual() ? 'Cancel manual entry' : '+ Add plot manually' }}
+              </button>
+              @if (showManual()) {
+                <div class="input-group">
+                  <input class="form-control" placeholder="Plot number" aria-label="New plot number"
+                    [(ngModel)]="manualPlot" [ngModelOptions]="{standalone: true}" (keydown.enter)="$event.preventDefault(); addManualPlot()">
+                  <button type="button" class="btn btn-outline-primary" [disabled]="addingPlot()" (click)="addManualPlot()">Add</button>
+                </div>
+              }
+              @if (plotError()) { <div class="text-danger small">{{ plotError() }}</div> }
             }
-            }
-            @else if (c.t === 'textarea') {
-            <textarea class="form-control" [id]="c.k" [formControlName]="c.k" rows="3"
-              [class.is-invalid]="invalid(c.k)"></textarea>
             } @else {
             <input class="form-control" [id]="c.k" [formControlName]="c.k" [type]="c.t ?? 'text'"
               [class.is-invalid]="invalid(c.k)">
@@ -55,6 +58,56 @@
       </div>
     </section>
     }
+
+    <section class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+        <span class="step">{{ sections.length + 1 }}</span><span class="fw-semibold">Consultancy fee payment schedule</span>
+      </div>
+      <div class="card-body p-4">
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="areaSqm">Area (sq m)</label>
+            <input id="areaSqm" type="number" min="0" class="form-control" formControlName="areaSqm">
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="midcRate">MIDC rate / sq m</label>
+            <input id="midcRate" type="number" min="0" class="form-control" formControlName="midcRate">
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="consultancyRate">Consultancy rate / sq m</label>
+            <input id="consultancyRate" type="number" min="0" class="form-control" formControlName="consultancyRate">
+          </div>
+        </div>
+        <p class="mb-3">MIDC plot value: <strong>₹{{ plotValue() | number:'1.0-2' }}</strong>
+          &nbsp;·&nbsp; Total consultancy fee: <strong>₹{{ fee() | number:'1.0-2' }}</strong></p>
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-2">
+            <thead class="table-light"><tr><th>Stage</th><th>Milestone</th><th>%</th><th class="text-end">Amount (₹)</th><th></th></tr></thead>
+            <tbody>
+              @for (r of schedule(); track $index; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td><input class="form-control form-control-sm" [ngModel]="r.milestone" (ngModelChange)="setRow(i, 'milestone', $event)" [ngModelOptions]="{standalone: true}" aria-label="Milestone"></td>
+                <td><input type="number" min="0" max="100" step="any" class="form-control form-control-sm" [ngModel]="r.percent" (ngModelChange)="setRow(i, 'percent', $event)" [ngModelOptions]="{standalone: true}" aria-label="Percent"></td>
+                <td class="text-end">{{ fee() * (r.percent || 0) / 100 | number:'1.0-2' }}</td>
+                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" (click)="removeRow(i)" aria-label="Remove stage">×</button></td>
+              </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="fw-semibold">
+                <td></td><td>Total</td>
+                <td [class.text-danger]="!scheduleOk()">{{ scheduleTotal() | number:'1.0-2' }}%</td>
+                <td class="text-end">{{ fee() * scheduleTotal() / 100 | number:'1.0-2' }}</td><td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="addRow()">Add stage</button>
+        @if (!scheduleOk()) { <div class="text-danger small mt-1">Every stage needs a name and the total must be 100%.</div> }
+      </div>
+    </section>
+
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
     <div class="action-bar d-flex gap-2 justify-content-end">
       <a class="btn btn-outline-secondary px-4" routerLink="/customers">Cancel</a>
@@ -63,5 +116,5 @@
         @else { Save customer }
       </button>
     </div>
-  </form>
+  </form> 
 </div>
