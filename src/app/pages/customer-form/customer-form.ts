@@ -53,7 +53,7 @@ export class CustomerForm implements OnInit {
       { k: 'designation', l: 'Designation' },
       { k: 'contactPerson', l: 'Contact person', req: true },
       { k: 'mobile', l: 'Mobile number', req: true },
-      { k: 'altMobile', l: 'Alternate mobile' },
+      { k: 'address', l: 'Customer address' },
       { k: 'email', l: 'Primary contact email ID', t: 'email' } ] },
     { title: 'RO Details', fields: [
       { k: 'agentId', l: 'Assigned agent', select: 'agent' },
@@ -61,7 +61,7 @@ export class CustomerForm implements OnInit {
       { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' } ] }
   ];
 
-  // companyName, industryType, website, city, state and address have no inputs;
+  // companyName, industryType, website, city, and state have no inputs;
   // they stay here so that editing an old customer does not erase them
   f = this.fb.group({
     applicantName: ['', Validators.required],
@@ -140,7 +140,7 @@ export class CustomerForm implements OnInit {
     }).subscribe({
       next: p => {
         this.addingPlot.set(false);
-        if (this.f.controls.industryArea.value !== v.industryArea) return; // area changed meanwhile
+        if (this.f.controls.industryArea.value !== v.industryArea) return;
         const addedPlot: PlotOption = {
           ...p,
           areaSqm: p.areaSqm ?? +(v.areaSqm ?? 0),

@@ -69,7 +69,8 @@
             <td>{{ c.mobile }}</td>
             <td>{{ c.agentName ?? '—' }}</td>
             <td>
-              <span class="badge rounded-pill" [class.text-bg-danger]="c.isLost" [class.text-bg-primary]="!c.isLost">
+              <span class="badge rounded-pill stage-badge"
+                [style.background-color]="stageStyle(c).bg" [style.color]="stageStyle(c).fg">
                 {{ c.isLost ? 'Lost' : label(c.stage) }}
               </span>
             </td>

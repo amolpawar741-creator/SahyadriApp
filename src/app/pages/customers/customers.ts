@@ -5,6 +5,33 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../core/service/api';
 import { Agent, label, Paged, STAGES } from '../../core/models';
 
+interface StageColor { bg: string; fg: string; }
+
+// pipeline order, used when the API sends the stage as a number (1 = NewEnquiry)
+const STAGE_ORDER = ['NewEnquiry', 'Contacted', 'Interested', 'RequirementConfirmed',
+  'PlotIdentification', 'PlotShortlisted', 'SiteVisit', 'QuotationSubmitted', 'Negotiation',
+  'MouSigned', 'MillapRegistration', 'ApplicationSubmitted', 'MidcProcessing', 'Allotted', 'Completed'];
+
+const STAGE_COLORS: Record<string, StageColor> = {
+  NewEnquiry:           { bg: '#6c757d', fg: '#fff' },   // grey
+  Contacted:            { bg: '#0dcaf0', fg: '#000' },   // sky
+  Interested:           { bg: '#0d6efd', fg: '#fff' },   // blue
+  RequirementConfirmed: { bg: '#6610f2', fg: '#fff' },   // indigo
+  PlotIdentification:   { bg: '#6f42c1', fg: '#fff' },   // purple
+  PlotShortlisted:      { bg: '#d63384', fg: '#fff' },   // pink
+  SiteVisit:            { bg: '#fd7e14', fg: '#fff' },   // orange
+  QuotationSubmitted:   { bg: '#ffc107', fg: '#000' },   // amber
+  Negotiation:          { bg: '#e0a800', fg: '#000' },   // dark amber
+  MouSigned:            { bg: '#20c997', fg: '#000' },   // teal
+  MillapRegistration:   { bg: '#17a2b8', fg: '#fff' },   // cyan
+  ApplicationSubmitted: { bg: '#0b7285', fg: '#fff' },   // deep teal
+  MidcProcessing:       { bg: '#5cb85c', fg: '#fff' },   // light green
+  Allotted:             { bg: '#2e9e4f', fg: '#fff' },   // green
+  Completed:            { bg: '#146c43', fg: '#fff' }    // dark green
+};
+const LOST_COLOR: StageColor = { bg: '#dc3545', fg: '#fff' };      // red
+const DEFAULT_COLOR: StageColor = { bg: '#6c757d', fg: '#fff' };
+
 @Component({
   selector: 'app-customers',
   imports: [FormsModule, RouterLink, DatePipe],
@@ -33,6 +60,16 @@ export class Customers implements OnInit {
       error: e => console.error('Failed to load agents', e),
     });
     this.load(1);
+  }
+
+  /** Badge colours: red when lost, otherwise by stage (works for numeric or text stage values). */
+  stageStyle(c: any): StageColor {
+    if (c?.isLost) return LOST_COLOR;
+    const raw = c?.stage;
+    const name = typeof raw === 'number' || /^\d+$/.test(String(raw))
+      ? STAGE_ORDER[+raw - 1]
+      : String(raw);
+    return STAGE_COLORS[name] ?? DEFAULT_COLOR;
   }
 
   /** Only sends filters that have a value, so "All" doesn't send empty params. */

@@ -17,11 +17,12 @@ auth = inject(Auth);
   private links = [
     { to: '/dashboard',  text: 'Dashboard',    icon: 'speedometer2',       adminOnly: true  },
     { to: '/customers',  text: 'Customers',    icon: 'people',             adminOnly: false },
-    { to: '/followups',  text: 'Follow-ups',   icon: 'telephone-outbound', adminOnly: true  },
     { to: '/agents',     text: 'Regional Officer',       icon: 'person-badge',       adminOnly: true  },
+    { to: '/followups',  text: 'Follow-ups',   icon: 'telephone-outbound', adminOnly: true  },
+    { to: '/quotations', text: 'Quotations / MOU',   icon: 'file-earmark-text',  adminOnly: false },
     { to: '/plots',      text: 'MIDC & Plots', icon: 'geo-alt',            adminOnly: true  },
-    { to: '/midc-sync',      text: 'Sync MIDC', icon: 'geo-alt',            adminOnly: true  },
-    { to: '/quotations', text: 'Quotations',   icon: 'file-earmark-text',  adminOnly: false }];
+    { to: '/midc-sync',      text: 'Sync MIDC', icon: 'geo-alt',            adminOnly: true  }]
+    
 
   visibleLinks = computed(() => this.links.filter(l => !l.adminOnly || this.auth.isAdmin()));
   roleLabel = computed(() => this.auth.isAgent() ? 'Agent' : 'Company Admin');
