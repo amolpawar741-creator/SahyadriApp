@@ -71,9 +71,9 @@
                 </select>
               </div>
               <div class="col-12 col-md-4">
-                <label class="form-label" for="rarea">Industry / MIDC area</label>
+                <label class="form-label" for="rarea">Industry area</label>
                 <select id="rarea" class="form-select" formControlName="requiredIndustrialArea">
-                  <option value="">{{ req.controls.requiredDistrict.value ? 'Select Industry / MIDC Area' : 'Select District First' }}</option>
+                  <option value="">{{ req.controls.requiredDistrict.value ? 'Select Industry Area' : 'Select District First' }}</option>
                   @for (a of areas(); track a) { <option [value]="a">{{ a }}</option> }
                 </select>
               </div>

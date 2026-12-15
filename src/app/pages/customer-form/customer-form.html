@@ -26,7 +26,7 @@
             </select>
             } @else if (c.select === 'industryArea') {
             <select class="form-select" [id]="c.k" [formControlName]="c.k">
-              <option value="">{{ (f.controls.district.value ? 'Select Industry / MIDC Area' : 'Select District First') | t }}</option>
+              <option value="">{{ (f.controls.district.value ? 'Select Industry Area' : 'Select District First') | t }}</option>
               @for (a of areas(); track a) { <option [value]="a">{{ a }}</option> }
             </select>
             } @else if (c.select === 'plot') {
@@ -90,7 +90,7 @@
             <input id="consultancyRate" type="number" min="0" class="form-control" formControlName="consultancyRate">
           </div>
         </div>
-        <p class="mb-3">{{ 'MIDC plot value' | t }}: <strong>₹{{ plotValue() | number:'1.0-2' }}</strong>
+        <p class="mb-3">{{ 'Industry plot value' | t }}: <strong>₹{{ plotValue() | number:'1.0-2' }}</strong>
           &nbsp;·&nbsp; {{ 'Total consultancy fee' | t }}: <strong>₹{{ fee() | number:'1.0-2' }}</strong></p>
         <div class="table-responsive">
           <table class="table table-bordered align-middle mb-2">

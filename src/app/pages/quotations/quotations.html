@@ -61,7 +61,7 @@
       <div class="row g-3 mt-2">
         <div class="col-6 col-lg-3">
           <div class="calc-box">
-            <div class="calc-label">{{ 'MIDC plot value' | t }}</div>
+            <div class="calc-label">{{ 'Industry plot value' | t }}</div>
             <div class="calc-value">₹{{ calc().plot | number:'1.0-0' }}</div>
             <div class="small text-muted text-break">({{ words(calc().plot) }})</div>
           </div>
@@ -149,10 +149,10 @@
     <div class="card-header py-3 fw-semibold">{{ 'Quotations' | t }}</div>
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0" style="table-layout: fixed; min-width: 1050px;">
-        <colgroup>
-          <col style="width: 9%"><col style="width: 9%"><col style="width: 17%"><col style="width: 11%">
-          <col style="width: 15%"><col style="width: 11%"><col style="width: 8%"><col style="width: 20%">
-        </colgroup>
+<colgroup>
+  <col style="width: 8%"><col style="width: 8%"><col style="width: 15%"><col style="width: 10%">
+  <col style="width: 14%"><col style="width: 10%"><col style="width: 8%"><col style="width: 27%">
+</colgroup>
         <thead>
           <tr>
             <th class="ps-3">{{ 'No.' | t }}</th>
@@ -191,6 +191,7 @@
                 <button class="btn btn-sm btn-outline-secondary" (click)="pdf(q)">{{ 'Quotation' | t }}</button>
                 <button class="btn btn-sm btn-outline-secondary"
                   (click)="downloadMou(q.customerId, q.id, true)">{{ 'MOU' | t }}</button>
+                  <button class="btn btn-sm btn-outline-secondary" (click)="openInterest(q)">{{ 'Interest Letter' | t }}</button>
                 @if (q.outstanding > 0) { <button class="btn btn-sm btn-outline-primary" (click)="pay(q)">{{ 'Add payment' | t }}</button> }
               </div>
             </td>
@@ -299,6 +300,38 @@
         @else { {{ sendResult() ? 'Send again' : 'Send' }} }
       </button>
       <button class="btn btn-outline-secondary" (click)="closeSend()">{{ 'Close' | t }}</button>
+    </div>
+  </div>
+</div>
+}
+@if (interestFor(); as iq) {
+<div class="overlay" (click)="closeInterest()"></div>
+<div class="send-dialog card shadow" role="dialog" aria-modal="true" aria-label="Interest letter">
+  <div class="card-header py-3 d-flex justify-content-between align-items-center">
+    <span class="fw-semibold">{{ 'Interest Letter' | t }} · {{ iq.customer }}</span>
+    <button type="button" class="btn-close" aria-label="Close" (click)="closeInterest()"></button>
+  </div>
+  <div class="card-body">
+    <p class="text-muted small">{{ 'Plot, area and company details come from the quotation. Blank fields print as a line to fill by hand.' | t }}</p>
+    <div class="mb-2">
+      <label class="form-label" for="il-t">{{ 'Annual turnover' | t }}</label>
+      <input id="il-t" class="form-control" [(ngModel)]="il.turnover" placeholder="e.g. 25 Cr.">
+    </div>
+    <div class="mb-2">
+      <label class="form-label" for="il-i">{{ 'Total proposed investment (₹)' | t }}</label>
+      <input id="il-i" class="form-control" [(ngModel)]="il.investment" placeholder="e.g. 25 Cr.">
+    </div>
+    <div class="mb-2">
+      <label class="form-label" for="il-e">{{ 'Projected employment (persons)' | t }}</label>
+      <input id="il-e" type="number" min="0" class="form-control" [(ngModel)]="il.employees">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="il-a">{{ 'Existing facility address' | t }}</label>
+      <input id="il-a" class="form-control" [(ngModel)]="il.existingAddress">
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary px-4" (click)="downloadInterest()">{{ 'Generate PDF' | t }}</button>
+      <button class="btn btn-outline-secondary" (click)="closeInterest()">{{ 'Close' | t }}</button>
     </div>
   </div>
 </div>

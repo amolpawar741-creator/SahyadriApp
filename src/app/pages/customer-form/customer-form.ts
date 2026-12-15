@@ -71,7 +71,7 @@ export class CustomerForm implements OnInit {
       { k: 'address', l: 'Company address', t: 'textarea', span: 2 } ] },
     { title: 'Plot Details', fields: [
       { k: 'district', l: 'District', select: 'district' },
-      { k: 'industryArea', l: 'Industry / MIDC Area', select: 'industryArea' },
+      { k: 'industryArea', l: 'Industry Area', select: 'industryArea' },
       { k: 'midcPlotRecordId', l: 'Plot number', select: 'plot' } ] }
   ];
 

@@ -101,12 +101,12 @@ export const MR: Record<string, string> = {
   'Company address': 'कंपनीचा पत्ता',
   'Plot Details': 'भूखंड तपशील',
   'District': 'जिल्हा',
-  'Industry / MIDC Area': 'औद्योगिक / MIDC क्षेत्र',
+  'Industry Area': 'औद्योगिक क्षेत्र',
   'Plot number': 'भूखंड क्रमांक',
   'Unassigned': 'नेमलेला नाही',
   'Select District': 'जिल्हा निवडा',
   'Select District First': 'आधी जिल्हा निवडा',
-  'Select Industry / MIDC Area': 'औद्योगिक / MIDC क्षेत्र निवडा',
+  'Select Industry Area': 'औद्योगिक क्षेत्र निवडा',
   'Select Area First': 'आधी क्षेत्र निवडा',
   'Loading plots...': 'भूखंड लोड होत आहेत...',
   'Select Plot': 'भूखंड निवडा',
@@ -132,7 +132,7 @@ export const MR: Record<string, string> = {
   'Area (sq m)': 'क्षेत्रफळ (चौ. मी.)',
   'MIDC rate / sq m': 'MIDC दर / चौ. मी.',
   'Consultancy rate / sq m': 'सल्ला शुल्क दर / चौ. मी.',
-  'MIDC plot value': 'MIDC भूखंड मूल्य',
+  'Industry plot value': 'उद्योग भूखंड मूल्य',
   'Total consultancy fee': 'एकूण सल्ला शुल्क',
   'Total commercial value': 'एकूण व्यावसायिक मूल्य',
   'Consultancy balance': 'सल्ला शुल्क शिल्लक',
@@ -140,6 +140,7 @@ export const MR: Record<string, string> = {
   'Amount (₹)': 'रक्कम (₹)',
   'Add stage': 'टप्पा जोडा',
   'The stages must add up to 100%.': 'सर्व टप्प्यांची बेरीज १००% असणे आवश्यक आहे.',
+
 
   // ----- quotations -----
   'Quotations & payments': 'कोटेशन आणि पेमेंट',
