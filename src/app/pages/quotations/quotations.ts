@@ -266,7 +266,7 @@ words(value: number): string {
         this.plots.set([]); this.plotNote.set('');
         this.schedule.set(Quotations.DEFAULT_SCHEDULE.map(r => ({ ...r })));
         this.load();
-        this.downloadMou(v.customerId!, q?.id);
+        // this.downloadMou(v.customerId!, q?.id);
       },
       error: e => {
         this.saving.set(false);
