@@ -129,9 +129,9 @@ export const MR: Record<string, string> = {
 
   // ----- fee schedule (customer form + quotations) -----
   'Consultancy fee payment schedule': 'सल्ला शुल्क देयक वेळापत्रक',
-  'Area (sq m)': 'क्षेत्रफळ (चौ. मी.)',
-  'MIDC rate / sq m': 'MIDC दर / चौ. मी.',
-  'Consultancy rate / sq m': 'सल्ला शुल्क दर / चौ. मी.',
+  'Area (Square Meter)': 'क्षेत्रफळ (चौ. मी.)',
+  'MIDC Rate Per Square Meter': 'MIDC दर / चौ. मी.',
+  'Consultancy Rate Per Square Meter': 'सल्ला शुल्क दर / चौ. मी.',
   'Industry plot value': 'उद्योग भूखंड मूल्य',
   'Total consultancy fee': 'एकूण सल्ला शुल्क',
   'Total commercial value': 'एकूण व्यावसायिक मूल्य',
