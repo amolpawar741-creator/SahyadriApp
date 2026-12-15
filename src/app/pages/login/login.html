@@ -43,13 +43,13 @@
         </div>
 
         <div class="mb-3">
-          <label for="u" class="form-label">{{ role() === 'admin' ? 'Username' : 'Agent code or mobile' }}</label>
+          <label for="u" class="form-label">{{ role() === 'admin' ? 'Username' : 'RO code or mobile' }}</label>
           <div class="input-group">
             <span class="input-group-text">
               <i class="bi" [class.bi-person]="role() === 'admin'" [class.bi-person-badge]="role() === 'agent'"></i>
             </span>
             <input id="u" class="form-control" formControlName="username"
-                   [placeholder]="role() === 'admin' ? 'Enter username' : 'Enter agent code or mobile number'"
+                   [placeholder]="role() === 'admin' ? 'Enter username' : 'Enter RO code or mobile number'"
                    autocomplete="username">
           </div>
         </div>

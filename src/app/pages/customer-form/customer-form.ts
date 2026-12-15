@@ -1,13 +1,13 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { Api } from '../../core/service/api';
-import { TPipe } from '../../core/pipes/t-pipe';
+import { Auth } from '../../core/service/auth';
 import { Agent } from '../../core/models';
 
-interface Field { k: string; l: string; t?: string; req?: boolean; select?: 'agent' | 'district' | 'industryArea' | 'plot'; span?: number; }
+interface Field { k: string; l: string; t?: string; req?: boolean; select?: 'agent'; span?: number; }
 interface Section { title: string; fields: Field[]; }
 interface PlotOption { id: number; plotNumber: string; areaSqm?: number | null; ratePerSqm?: number | null; }
 interface Stage { milestone: string; percent: number; }
@@ -22,13 +22,14 @@ const DEFAULT_SCHEDULE: Stage[] = [
 
 @Component({
   selector: 'app-customer-form',
-  imports: [TPipe, ReactiveFormsModule, FormsModule, RouterLink, DecimalPipe],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, DecimalPipe],
   templateUrl: './customer-form.html',
   styleUrl: './customer-form.css',
 })
 export class CustomerForm implements OnInit {
   private fb = inject(FormBuilder);
   private api = inject(Api);
+  private auth = inject(Auth);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -48,33 +49,37 @@ export class CustomerForm implements OnInit {
   plotError = signal('');
   manualPlot = '';
 
-  sections: Section[] = [
-    { title: 'Applicant Basic Details', fields: [
-      { k: 'applicantName', l: 'Company Owner/Head/Current Lessee', req: true },
-      { k: 'designation', l: 'Designation' },
-      { k: 'contactPerson', l: 'Contact person', req: true },
-      { k: 'mobile', l: 'Mobile number', req: true },
-      // { k: 'altMobile', l: 'Alternate mobile' },
-        { k: 'address', l: 'Address' },
-      { k: 'email', l: 'Primary contact email ID', t: 'email' } ] },
-    { title: 'RO Details', fields: [
-      { k: 'agentId', l: 'Assigned agent', select: 'agent' },
-      { k: 'leadSource', l: 'Lead source' },
-      { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' } ] },
-    // optional: shown on the quotation PDF (name, address). Leave blank to use the applicant name.
-    // { title: 'Company Details (optional)', fields: [
-    //   { k: 'companyName', l: 'Company name' },
-    //   { k: 'industryType', l: 'Industry type' },
-    //   { k: 'website', l: 'Website' },
-    //   { k: 'city', l: 'City' },
-    //   { k: 'state', l: 'State' },
-    //   { k: 'address', l: 'Company address', t: 'textarea', span: 2 } ] },
-    { title: 'Plot Details', fields: [
-      { k: 'district', l: 'District', select: 'district' },
-      { k: 'industryArea', l: 'Industry Area', select: 'industryArea' },
-      { k: 'midcPlotRecordId', l: 'Plot number', select: 'plot' } ] }
-  ];
+  sections = computed<Section[]>(() => {
+    const list: Section[] = [
+      {
+        title: 'Applicant Basic Details',
+        fields: [
+          { k: 'applicantName', l: 'Company Owner/Head/Current Lessee', req: true },
+          { k: 'designation', l: 'Designation' },
+          { k: 'contactPerson', l: 'Contact person', req: true },
+          { k: 'mobile', l: 'Mobile number', req: true },
+          { k: 'address', l: 'Customer address' },
+          { k: 'email', l: 'Primary contact email ID', t: 'email' }
+        ]
+      }
+    ];
 
+    if (this.auth.isAdmin()) {
+      list.push({
+        title: 'RO Details',
+        fields: [
+          { k: 'agentId', l: 'Assigned agent', select: 'agent' },
+          { k: 'leadSource', l: 'Lead source' },
+          { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' }
+        ]
+      });
+    }
+
+    return list;
+  });
+
+  // companyName, industryType, website, city, and state have no inputs;
+  // they stay here so that editing an old customer does not erase them
   f = this.fb.group({
     applicantName: ['', Validators.required],
     contactPerson: ['', Validators.required],
@@ -105,12 +110,6 @@ export class CustomerForm implements OnInit {
     return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} sq m` : p.plotNumber;
   }
 
-  // the plot currently chosen in the dropdown (used for the "no area / rate" hint)
-  selectedPlot(): PlotOption | null {
-    const id = this.f.controls.midcPlotRecordId.value;
-    return id == null ? null : this.plots().find(x => x.id === id) ?? null;
-  }
-
   // ---------- payment schedule ----------
   fee() { return +(this.f.value.areaSqm ?? 0) * +(this.f.value.consultancyRate ?? 0); }
   plotValue() { return +(this.f.value.areaSqm ?? 0) * +(this.f.value.midcRate ?? 0); }
@@ -123,14 +122,26 @@ export class CustomerForm implements OnInit {
   removeRow(i: number) { this.schedule.update(rows => rows.filter((_, k) => k !== i)); }
 
   // ---------- plot ----------
-  // fill area / rate from the chosen plot, but never overwrite typed values with nothing
   fillFromPlot() {
-    const p = this.selectedPlot();
-    if (!p) return;
-    this.f.patchValue({
-      areaSqm: p.areaSqm ?? this.f.value.areaSqm ?? 0,
-      midcRate: p.ratePerSqm ?? this.f.value.midcRate ?? 0
-    });
+    this.showManual.set(false);
+    this.plotError.set('');
+    const p = this.plots().find(x => x.id === this.f.value.midcPlotRecordId);
+    if (p) this.f.patchValue({ areaSqm: p.areaSqm ?? 0, midcRate: p.ratePerSqm ?? 0 });
+  }
+
+  toggleManualPlot() {
+    const next = !this.showManual();
+    this.showManual.set(next);
+    this.plotError.set('');
+    this.manualPlot = '';
+    if (next) {
+      this.f.patchValue({
+        midcPlotRecordId: null,
+        areaSqm: 0,
+        midcRate: 0,
+        consultancyRate: 0
+      });
+    }
   }
 
   addManualPlot() {
@@ -146,10 +157,18 @@ export class CustomerForm implements OnInit {
     }).subscribe({
       next: p => {
         this.addingPlot.set(false);
-        if (this.f.controls.industryArea.value !== v.industryArea) return; // area changed meanwhile
-        this.plots.update(list => list.some(x => x.id === p.id) ? list : [p, ...list]);
-        this.f.patchValue({ midcPlotRecordId: p.id });
-        this.fillFromPlot();
+        if (this.f.controls.industryArea.value !== v.industryArea) return;
+        const addedPlot: PlotOption = {
+          ...p,
+          areaSqm: p.areaSqm ?? +(v.areaSqm ?? 0),
+          ratePerSqm: p.ratePerSqm ?? +(v.midcRate ?? 0)
+        };
+        this.plots.update(list => list.some(x => x.id === addedPlot.id) ? list : [addedPlot, ...list]);
+        this.f.patchValue({
+          midcPlotRecordId: addedPlot.id,
+          areaSqm: addedPlot.areaSqm ?? 0,
+          midcRate: addedPlot.ratePerSqm ?? 0
+        });
         this.manualPlot = '';
         this.showManual.set(false);
       },
@@ -196,7 +215,9 @@ export class CustomerForm implements OnInit {
   }
 
   ngOnInit() {
-    this.api.get<Agent[]>('agents', { activeOnly: true }).subscribe(a => this.agents.set(a));
+    if (this.auth.isAdmin()) {
+      this.api.get<Agent[]>('agents', { activeOnly: true }).subscribe(a => this.agents.set(a));
+    }
     this.api.get<string[]>('plot-options/districts').subscribe(d =>
       this.districts.set(this.withSaved(d, this.f.controls.district.value)));
 
@@ -260,7 +281,7 @@ export class CustomerForm implements OnInit {
     const { industryArea, areaSqm, midcRate, consultancyRate, ...raw } = this.f.getRawValue();
     const body = {
       ...raw,
-      companyName: raw.companyName?.trim() || raw.applicantName,   // the API requires CompanyName
+      companyName: raw.applicantName,               // the API requires CompanyName
       district: raw.district === NO_DISTRICT ? '' : raw.district
     };
     const req = this.id ? this.api.put(`customers/${this.id}`, body) : this.api.post<any>('customers', body);
