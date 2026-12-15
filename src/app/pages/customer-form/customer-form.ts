@@ -62,13 +62,13 @@ export class CustomerForm implements OnInit {
       { k: 'leadSource', l: 'Lead source' },
       { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' } ] },
     // optional: shown on the quotation PDF (name, address). Leave blank to use the applicant name.
-    { title: 'Company Details (optional)', fields: [
-      { k: 'companyName', l: 'Company name' },
-      { k: 'industryType', l: 'Industry type' },
-      { k: 'website', l: 'Website' },
-      { k: 'city', l: 'City' },
-      { k: 'state', l: 'State' },
-      { k: 'address', l: 'Company address', t: 'textarea', span: 2 } ] },
+    // { title: 'Company Details (optional)', fields: [
+    //   { k: 'companyName', l: 'Company name' },
+    //   { k: 'industryType', l: 'Industry type' },
+    //   { k: 'website', l: 'Website' },
+    //   { k: 'city', l: 'City' },
+    //   { k: 'state', l: 'State' },
+    //   { k: 'address', l: 'Company address', t: 'textarea', span: 2 } ] },
     { title: 'Plot Details', fields: [
       { k: 'district', l: 'District', select: 'district' },
       { k: 'industryArea', l: 'Industry Area', select: 'industryArea' },
