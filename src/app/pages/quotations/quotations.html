@@ -14,10 +14,12 @@
           </select>
         </div>
         @if (customerInfo(); as ci) {
-        <div class="alert alert-light border small mb-3">
+        <div class="col-12">
+        <div class="alert alert-light border small mb-0">
           <strong>{{ ci.companyName }}</strong> · {{ ci.contactPerson }} · {{ ci.mobile }}
           @if (ci.email) { · {{ ci.email }} }
           @if (ci.plot) { <br>Plot: {{ ci.plot.location }} · {{ ci.plot.plotNumber }} }
+        </div>
         </div>
         }
         <div class="col-12 col-md-6 col-xl-4">
@@ -25,8 +27,7 @@
           <select id="qp" class="form-select" formControlName="plotId" (change)="fillFromPlot()">
             <option [ngValue]="null">{{ f.controls.customerId.value ? 'Select plot' : 'Select customer first' }}
             </option>
-            @for (p of plots(); track p.id) { <option [ngValue]="p.id">{{ p.location }} · {{ p.plotNumber }} · {{
-              p.category }}</option> }
+            @for (p of plots(); track p.id) { <option [ngValue]="p.id">{{ plotLabel(p) }}</option> }
           </select>
           @if (plotNote()) { <div class="form-text">{{ plotNote() }}</div> }
         </div>
@@ -62,24 +63,28 @@
           <div class="calc-box">
             <div class="calc-label">MIDC plot value</div>
             <div class="calc-value">₹{{ calc().plot | number:'1.0-0' }}</div>
+            <div class="small text-muted text-break">({{ words(calc().plot) }})</div>
           </div>
         </div>
         <div class="col-6 col-lg-3">
           <div class="calc-box">
             <div class="calc-label">Total consultancy fee</div>
             <div class="calc-value">₹{{ calc().fee | number:'1.0-0' }}</div>
+            <div class="small text-muted text-break">({{ words(calc().fee) }})</div>
           </div>
         </div>
         <div class="col-6 col-lg-3">
           <div class="calc-box">
             <div class="calc-label">Total commercial value</div>
             <div class="calc-value">₹{{ calc().commercial | number:'1.0-0' }}</div>
+            <div class="small text-muted text-break">({{ words(calc().commercial) }})</div>
           </div>
         </div>
         <div class="col-6 col-lg-3">
           <div class="calc-box calc-balance">
             <div class="calc-label">Consultancy balance</div>
             <div class="calc-value">₹{{ calc().balance | number:'1.0-0' }}</div>
+            <div class="small text-muted text-break">({{ words(calc().balance) }})</div>
           </div>
         </div>
       </div>
@@ -143,41 +148,51 @@
   <div class="card shadow-sm">
     <div class="card-header py-3 fw-semibold">Quotations</div>
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-hover align-middle mb-0" style="table-layout: fixed; min-width: 1050px;">
+        <colgroup>
+          <col style="width: 9%"><col style="width: 9%"><col style="width: 17%"><col style="width: 11%">
+          <col style="width: 15%"><col style="width: 11%"><col style="width: 8%"><col style="width: 20%">
+        </colgroup>
         <thead>
           <tr>
-            <th>No.</th>
+            <th class="ps-3">No.</th>
             <th>Date</th>
             <th>Customer</th>
             <th class="text-end">Total</th>
-            <th class="text-end">Received</th>
+            <th class="text-end">Payment details</th>
             <th class="text-end">Outstanding</th>
-            <th>Status</th>
-            <th class="text-center">PDF</th>
+            <th class="text-center">Status</th>
+            <th class="ps-4">Actions</th>
           </tr>
         </thead>
         <tbody>
           @for (q of rows(); track q.id) {
           <tr>
-            <td class="fw-medium">{{ q.quotationNo }}</td>
-            <td>{{ q.quotationDate.slice(0,10) }}</td>
-            <td>{{ q.customer }}</td>
-            <td class="text-end">₹{{ q.grandTotal | number:'1.0-0' }}</td>
-            <td class="text-end">₹{{ q.paid + q.advanceAmount | number:'1.0-0' }}</td>
-            <td class="text-end fw-semibold">₹{{ q.outstanding | number:'1.0-0' }}</td>
-            <td>
+            <td class="fw-medium ps-3">{{ q.quotationNo }}</td>
+            <td class="text-nowrap">{{ q.quotationDate.slice(0,10) }}</td>
+            <td class="text-truncate" [title]="q.customer">{{ q.customer }}</td>
+            <td class="text-end text-nowrap">{{ inr(q.grandTotal) }}</td>
+            <td class="text-end text-nowrap">
+              @if (q.payments?.length || q.advanceAmount > 0) {
+              <button type="button" class="btn btn-link p-0 fw-bold text-dark text-decoration-underline"
+                (click)="openDetails(q)">{{ inr(receivedOf(q)) }}</button>
+              <div class="small text-muted">{{ q.payments?.length || 0 }} payment{{ q.payments?.length === 1 ? '' : 's' }}</div>
+              } @else { <span class="text-muted">No payments</span> }
+            </td>
+            <td class="text-end fw-semibold text-nowrap">{{ inr(q.outstanding) }}</td>
+            <td class="text-center">
               <span class="badge rounded-pill" [class.text-bg-success]="q.paymentStatus==='Paid'"
                 [class.text-bg-warning]="q.paymentStatus==='Partial'"
                 [class.text-bg-danger]="q.paymentStatus==='Unpaid'">{{ q.paymentStatus }}</span>
             </td>
-            <td class="text-end text-nowrap">
-              <button class="btn btn-sm btn-outline-secondary me-1" (click)="pdf(q)">Quotation</button>
-              <button class="btn btn-sm btn-outline-secondary me-1"
-                (click)="downloadMou(q.customerId, q.id, true)">MOU</button>
-              <!-- <button class="btn btn-sm btn-outline-success me-1" (click)="openSend(q)"><i
-                  class="bi bi-send me-1"></i>Send MOU</button> -->
-              @if (q.outstanding > 0) { <button class="btn btn-sm btn-outline-primary" (click)="pay(q)">Add
-                payment</button> }
+            <td class="ps-4">
+              <!-- fixed button slots: Quotation and MOU line up in every row -->
+              <div class="d-flex gap-1 text-nowrap">
+                <button class="btn btn-sm btn-outline-secondary" (click)="pdf(q)">Quotation</button>
+                <button class="btn btn-sm btn-outline-secondary"
+                  (click)="downloadMou(q.customerId, q.id, true)">MOU</button>
+                @if (q.outstanding > 0) { <button class="btn btn-sm btn-outline-primary" (click)="pay(q)">Add payment</button> }
+              </div>
             </td>
           </tr>
           } @empty {
@@ -190,6 +205,56 @@
     </div>
   </div>
 </div>
+
+@if (detailsFor(); as d) {
+<div class="overlay" (click)="closeDetails()"></div>
+<div class="send-dialog card shadow" role="dialog" aria-modal="true" aria-label="Payment details">
+  <div class="card-header py-3 d-flex justify-content-between align-items-center bg-dark text-white">
+    <span class="fw-semibold">Payments · {{ d.quotationNo }} · {{ d.customer }}</span>
+    <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="closeDetails()"></button>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered align-middle mb-3">
+        <thead class="table-dark">
+          <tr><th>#</th><th>Date</th><th>Mode</th><th>Reference</th><th class="text-end">Amount (₹)</th></tr>
+        </thead>
+        <tbody>
+          @if (d.advanceAmount > 0) {
+          <tr>
+            <td>—</td><td>{{ d.quotationDate.slice(0,10) }}</td><td>Advance</td><td>—</td>
+            <td class="text-end fw-semibold">{{ d.advanceAmount | number:'1.0-2' }}</td>
+          </tr>
+          }
+          @for (p of d.payments; track p.id; let i = $index) {
+          <tr>
+            <td>{{ i + 1 }}</td>
+            <td>{{ p.paymentDate.slice(0,10) }}</td>
+            <td>{{ p.mode }}</td>
+            <td>{{ p.reference || '—' }}</td>
+            <td class="text-end fw-semibold">{{ p.amount | number:'1.0-2' }}</td>
+          </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr class="fw-bold">
+            <td colspan="4" class="text-end">Total received</td>
+            <td class="text-end">{{ receivedOf(d) | number:'1.0-2' }}</td>
+          </tr>
+          <tr>
+            <td colspan="4" class="text-end">Outstanding</td>
+            <td class="text-end">{{ d.outstanding | number:'1.0-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="d-flex gap-2">
+      @if (d.outstanding > 0) { <button class="btn btn-primary" (click)="closeDetails(); pay(d)">Add payment</button> }
+      <button class="btn btn-outline-secondary" (click)="closeDetails()">Close</button>
+    </div>
+  </div>
+</div>
+}
 
 @if (sendFor(); as q) {
 <div class="overlay" (click)="closeSend()"></div>

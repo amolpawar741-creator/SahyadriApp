@@ -78,7 +78,7 @@ export class CustomerDetail implements OnInit {
     this.reload();
   }
 
-  plotLabel(p: PlotOption) { return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} sq m` : p.plotNumber; }
+  plotLabel(p: PlotOption) { return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} Per Square Meter` : p.plotNumber; }
 
   private withSaved(list: string[], saved?: string | null) {
     return saved && !list.includes(saved) ? [saved, ...list] : list;

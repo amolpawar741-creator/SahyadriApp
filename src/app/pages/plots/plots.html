@@ -70,14 +70,14 @@
                 </div>
               }
               <div class="col-6 col-md-4">
-                <label class="form-label" for="pa">Area (sq m)</label>
+                <label class="form-label" for="pa">Area (Per Square Meter)</label>
                 <input id="pa" type="number" class="form-control" formControlName="areaSqm">
                 @if (!manual() && plot.controls.plotNumber.value) {
                   <div class="form-text">{{ filledArea() ? 'Filled from MIDC data. You can edit it.' : 'No area on record for this plot. Enter it manually.' }}</div>
                 }
               </div>
               <div class="col-6 col-md-4">
-                <label class="form-label" for="pr">Rate / sq m (₹)</label>
+                <label class="form-label" for="pr">Rate Per Square Meter (₹)</label>
                 <input id="pr" type="number" class="form-control" formControlName="ratePerSqm">
                 @if (!manual() && plot.controls.plotNumber.value) {
                   <div class="form-text">{{ filledRate() ? 'Filled from MIDC data. You can edit it.' : 'No rate on record for this plot. Enter it manually.' }}</div>

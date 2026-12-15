@@ -90,7 +90,7 @@ export class CustomerForm implements OnInit {
   col(c: Field) { return c.span === 2 ? 'col-12 col-md-8' : 'col-12 col-sm-6 col-md-4'; }
 
   plotLabel(p: PlotOption) {
-    return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} sq m` : p.plotNumber;
+    return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} Per Square Meter` : p.plotNumber;
   }
 
   // ---------- payment schedule ----------

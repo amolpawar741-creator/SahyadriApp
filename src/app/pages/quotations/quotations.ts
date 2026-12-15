@@ -44,6 +44,7 @@ export class Quotations implements OnInit {
   saving = signal(false);
 
   sendFor = signal<any | null>(null);
+  detailsFor = signal<any | null>(null);   // quotation whose payment details are open
   sending = signal(false);
   sendResult = signal<SendResponse | null>(null);
   sendError = signal('');
@@ -128,6 +129,31 @@ export class Quotations implements OnInit {
     });
   }
 
+  // "Newasa · FD-21 · 1000 sq m": only the parts that exist
+  plotLabel(p: any) {
+    return [p.location, p.plotNumber, p.areaSqm ? `${p.areaSqm} sq m` : null].filter(Boolean).join(' \u00b7 ');
+  }
+
+  // amount in words, Indian system (Lakh / Crore), rounded to whole rupees like the amount shown
+  words(value: number): string {
+    let n = Math.round(+value || 0);
+    if (n === 0) return 'Rupees Zero Only';
+    const neg = n < 0;
+    n = Math.abs(n);
+    const one = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven',
+      'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const ten = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const below100 = (x: number) => x < 20 ? one[x] : ten[Math.floor(x / 10)] + (x % 10 ? '-' + one[x % 10] : '');
+    const below1000 = (x: number) =>
+      (x >= 100 ? one[Math.floor(x / 100)] + ' Hundred' + (x % 100 ? ' ' : '') : '') + (x % 100 ? below100(x % 100) : '');
+    const parts: string[] = [];
+    for (const [div, name] of [[10000000, 'Crore'], [100000, 'Lakh'], [1000, 'Thousand']] as [number, string][]) {
+      if (n >= div) { parts.push(below1000(Math.floor(n / div)) + ' ' + name); n %= div; }
+    }
+    if (n > 0) parts.push(below1000(n));
+    return `${neg ? 'Minus ' : ''}Rupees ${parts.join(' ')} Only`;
+  }
+
   // mirrors the server-side formulas (server is the source of truth)
   calc() {
     const v = this.f.getRawValue();
@@ -165,6 +191,14 @@ export class Quotations implements OnInit {
       }
     });
   }
+
+  // Indian grouping: 10,00,000
+  inr(v: any) { return '\u20b9' + Math.round(+v || 0).toLocaleString('en-IN'); }
+
+  openDetails(q: any) { this.detailsFor.set(q); }
+  closeDetails() { this.detailsFor.set(null); }
+  // advance + payments recorded so far
+  receivedOf(q: any) { return (+q.paid || 0) + (+q.advanceAmount || 0); }
 
   custOf(q: any) { return this.customers().find(c => c.id === q.customerId); }
 

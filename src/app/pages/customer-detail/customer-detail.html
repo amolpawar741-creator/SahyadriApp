@@ -49,7 +49,7 @@
                   <span>
                     <span class="fw-medium">{{ r.plotCategory }}</span>
                     <span class="text-muted">
-                      · {{ r.requiredAreaSqm | number }} sq m
+                      · {{ r.requiredAreaSqm | number }} Per Square Meter
                       @if (r.requiredDistrict) { · {{ r.requiredDistrict }} }
                       @if (r.requiredIndustrialArea) { · {{ r.requiredIndustrialArea }} }
                       @if (r.requiredPlotNumber) { · Plot {{ r.requiredPlotNumber }} }
@@ -88,7 +88,7 @@
                 }
               </div>
               <div class="col-6 col-md-4">
-                <label class="form-label" for="ra">Area (sq m)</label>
+                <label class="form-label" for="ra">Area (Per Square Meter)</label>
                 <input id="ra" type="number" class="form-control" formControlName="requiredAreaSqm">
               </div>
               <!-- <div class="col-6 col-md-3">
