@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/service/api';
 import { Agent, label, Paged, STAGES } from '../../core/models';
+import { TPipe } from '../../core/pipes/t-pipe';
 
 interface StageColor { bg: string; fg: string; }
 
@@ -34,7 +35,7 @@ const DEFAULT_COLOR: StageColor = { bg: '#6c757d', fg: '#fff' };
 
 @Component({
   selector: 'app-customers',
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [TPipe, FormsModule, RouterLink, DatePipe],
   templateUrl: './customers.html',
   styleUrl: './customers.css',
 })

@@ -8,16 +8,16 @@
       </div>
 
       <nav class="menu">
-        <div class="menu-title">Menu</div>
+        <div class="menu-title">{{ 'Menu' | t }}</div>
         @for (l of visibleLinks(); track l.to) {
           <a class="menu-item" [routerLink]="l.to" routerLinkActive="on" (click)="menuOpen.set(false)">
             <i class="bi" [class]="'bi-' + l.icon"></i>
-            <span>{{ l.text }}</span>
+            <span>{{ l.text | t }}</span>
           </a>
         }
       </nav>
 
-      <div class="sidebar-foot">v1.0 · {{ roleLabel() }}</div>
+      <div class="sidebar-foot">v1.0 · {{ roleLabel() | t }}</div>
     </aside>
 
     <div class="backdrop" [class.show]="menuOpen()" (click)="menuOpen.set(false)"></div>
@@ -26,25 +26,28 @@
     <div class="main">
       <header class="topbar">
         <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button"
-                (click)="menuOpen.set(!menuOpen())" aria-label="Toggle menu">
+                (click)="menuOpen.set(!menuOpen())" [attr.aria-label]="'Toggle menu' | t">
           <i class="bi bi-list fs-5"></i>
         </button>
 
-        <div class="topbar-title d-none d-md-block">Sahyadri Workforce Pvt. Ltd. Consultancy & Management</div>
+        <div class="topbar-title d-none d-md-block">{{ 'Sahyadri Workforce Pvt. Ltd. Consultancy & Management' | t }}</div>
 
         <div class="ms-auto d-flex align-items-center gap-3">
+          <!-- language switch: EN | मराठी -->
+          <app-language-switcher />
+
           <div class="d-flex align-items-center gap-2">
             <div class="avatar">{{ initial() }}</div>
             <div class="lh-sm d-none d-sm-block">
               <div class="fw-semibold small">{{ auth.name() }}</div>
               @if (auth.name() !== roleLabel()) {
-                <div class="text-muted role">{{ roleLabel() }}</div>
+                <div class="text-muted role">{{ roleLabel() | t }}</div>
               }
             </div>
           </div>
           <button class="btn btn-outline-danger btn-sm d-flex align-items-center gap-1"
                   type="button" (click)="auth.logout()">
-            <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline">Sign out</span>
+            <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline">{{ 'Sign out' | t }}</span>
           </button>
         </div>
       </header>

@@ -1,0 +1,19 @@
+<!-- 1) src/index.html, inside <head> -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+/* 2) src/styles.css */
+html[lang="mr"] body,
+html[lang="mr"] .btn,
+html[lang="mr"] .form-control,
+html[lang="mr"] .form-select {
+  font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', system-ui, sans-serif;
+}
+
+<!-- 3) your layout / header template (where "Sign out" is) -->
+<app-language-switcher />
+<!-- and in that component's ts: imports: [LanguageSwitcher, TPipe, ...]
+     import { LanguageSwitcher } from '../../core/i18n/language-switcher';
+     import { TPipe } from '../../core/i18n/t.pipe';
+     then wrap menu texts, e.g.  {{ 'Dashboard' | t }}, {{ 'Customers' | t }}, {{ 'Sign out' | t }} -->

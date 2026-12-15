@@ -1,29 +1,69 @@
 <div class="form-wrap">
   <div class="mb-4">
-    <h1 class="h3 fw-bold mb-1">{{ id ? 'Edit customer' : 'Applicant / Company Profile' }}</h1>
-    <p class="text-muted mb-0">Fields marked <span class="text-danger">*</span> are required.</p>
+    <h1 class="h3 fw-bold mb-1">{{ (id ? 'Edit customer' : 'Applicant / Company Profile') | t }}</h1>
+    <p class="text-muted mb-0"><span class="text-danger">*</span> {{ 'marks a required field' | t }}</p>
   </div>
   <form [formGroup]="f" (ngSubmit)="save()" novalidate>
     @for (s of sections; track s.title; let i = $index) {
     <section class="card border-0 shadow-sm mb-4">
       <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
-        <span class="step">{{ i + 1 }}</span><span class="fw-semibold">{{ s.title }}</span>
+        <span class="step">{{ i + 1 }}</span><span class="fw-semibold">{{ s.title | t }}</span>
       </div>
       <div class="card-body p-4">
         <div class="row g-3">
           @for (c of s.fields; track c.k) {
           <div [class]="col(c)">
-            <label class="form-label" [for]="c.k">{{ c.l }}@if (c.req) {<span class="text-danger"> *</span>}</label>
+            <label class="form-label" [for]="c.k">{{ c.l | t }}@if (c.req) {<span class="text-danger"> *</span>}</label>
             @if (c.select === 'agent') {
             <select class="form-select" [id]="c.k" [formControlName]="c.k">
-              <option [ngValue]="null">Unassigned</option>
+              <option [ngValue]="null">{{ 'Unassigned' | t }}</option>
               @for (a of agents(); track a.id) { <option [ngValue]="a.id">{{ a.name }} ({{ a.agentCode }})</option> }
             </select>
+            } @else if (c.select === 'district') {
+            <select class="form-select" [id]="c.k" [formControlName]="c.k">
+              <option value="">{{ 'Select District' | t }}</option>
+              @for (d of districts(); track d) { <option [value]="d">{{ d }}</option> }
+            </select>
+            } @else if (c.select === 'industryArea') {
+            <select class="form-select" [id]="c.k" [formControlName]="c.k">
+              <option value="">{{ (f.controls.district.value ? 'Select Industry / MIDC Area' : 'Select District First') | t }}</option>
+              @for (a of areas(); track a) { <option [value]="a">{{ a }}</option> }
+            </select>
+            } @else if (c.select === 'plot') {
+            <select class="form-select" [id]="c.k" [formControlName]="c.k" (change)="fillFromPlot()">
+              <option [ngValue]="null">{{ (!f.controls.industryArea.value ? 'Select Area First' : loadingPlots() ? 'Loading plots...' : 'Select Plot') | t }}</option>
+              @for (p of plots(); track p.id) { <option [ngValue]="p.id">{{ plotLabel(p) }}</option> }
+            </select>
+            @if (f.controls.industryArea.value && !loadingPlots() && !plots().length) {
+              <div class="form-text text-warning">{{ 'No plots found for this area. Add one manually below.' | t }}</div>
+            }
+            @if (selectedPlot(); as sp) {
+              @if (!sp.areaSqm || !sp.ratePerSqm) {
+                <div class="form-text">{{ 'MIDC has no area or rate for this plot. Enter it in the fee section below.' | t }}</div>
+              }
+            }
+            @if (f.controls.industryArea.value && !loadingPlots()) {
+              <button type="button" class="btn btn-link btn-sm px-0" (click)="showManual.set(!showManual())">
+                {{ (showManual() ? 'Cancel manual entry' : '+ Add plot manually') | t }}
+              </button>
+              @if (showManual()) {
+                <div class="input-group">
+                  <input class="form-control" [placeholder]="'Plot number' | t" [attr.aria-label]="'New plot number' | t"
+                    [(ngModel)]="manualPlot" [ngModelOptions]="{standalone: true}" (keydown.enter)="$event.preventDefault(); addManualPlot()">
+                  <button type="button" class="btn btn-outline-primary" [disabled]="addingPlot()" (click)="addManualPlot()">{{ 'Add' | t }}</button>
+                </div>
+                <div class="form-text">{{ 'The area and MIDC rate currently typed below are saved with the new plot.' | t }}</div>
+              }
+              @if (plotError()) { <div class="text-danger small">{{ plotError() | t }}</div> }
+            }
+            } @else if (c.t === 'textarea') {
+            <textarea class="form-control" [id]="c.k" [formControlName]="c.k" rows="3"
+              [class.is-invalid]="invalid(c.k)"></textarea>
             } @else {
             <input class="form-control" [id]="c.k" [formControlName]="c.k" [type]="c.t ?? 'text'"
               [class.is-invalid]="invalid(c.k)">
             }
-            @if (invalid(c.k)) { <div class="invalid-feedback d-block">{{ errMsg(c.k) }}</div> }
+            @if (invalid(c.k)) { <div class="invalid-feedback d-block">{{ errMsg(c.k) | t }}</div> }
           </div>
           }
         </div>
@@ -33,99 +73,60 @@
 
     <section class="card border-0 shadow-sm mb-4">
       <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
-        <span class="step">{{ sections.length + 1 }}</span><span class="fw-semibold">Enquiry Details</span>
+        <span class="step">{{ sections.length + 1 }}</span><span class="fw-semibold">{{ 'Consultancy fee payment schedule' | t }}</span>
       </div>
       <div class="card-body p-4">
         <div class="row g-3 mb-3">
-          <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label" for="district">District</label>
-            <select class="form-select" id="district" formControlName="district">
-              <option value="">Select District</option>
-              @for (d of districts(); track d) { <option [value]="d">{{ d }}</option> }
-            </select>
-          </div>
-          <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label" for="industryArea">Industry / MIDC Area</label>
-            <select class="form-select" id="industryArea" formControlName="industryArea">
-              <option value="">{{ f.controls.district.value ? 'Select Industry / MIDC Area' : 'Select District First' }}</option>
-              @for (a of areas(); track a) { <option [value]="a">{{ a }}</option> }
-            </select>
-          </div>
-          <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label" for="midcPlotRecordId">Plot number</label>
-            <select class="form-select" id="midcPlotRecordId" formControlName="midcPlotRecordId" (change)="fillFromPlot()">
-              <option [ngValue]="null">{{ !f.controls.industryArea.value ? 'Select Area First' : loadingPlots() ? 'Loading plots...' : 'Select Plot' }}</option>
-              @for (p of plots(); track p.id) { <option [ngValue]="p.id">{{ plotLabel(p) }}</option> }
-            </select>
-            @if (f.controls.industryArea.value && !loadingPlots()) {
-              <button type="button" class="btn btn-link btn-sm px-0" (click)="toggleManualPlot()">
-                {{ showManual() ? 'Cancel manual entry' : '+ Add plot manually' }}
-              </button>
-              @if (showManual()) {
-                <div class="input-group">
-                  <input class="form-control" placeholder="Plot number" aria-label="New plot number"
-                    [(ngModel)]="manualPlot" [ngModelOptions]="{standalone: true}" (keydown.enter)="$event.preventDefault(); addManualPlot()">
-                  <button type="button" class="btn btn-outline-primary" [disabled]="addingPlot()" (click)="addManualPlot()">Add</button>
-                </div>
-              }
-              @if (plotError()) { <div class="text-danger small">{{ plotError() }}</div> }
-            }
-          </div>
-        </div>
-
-        <div class="row g-3 mb-3">
           <div class="col-12 col-md-4">
-            <label class="form-label" for="areaSqm">Area (Per Square Meter)</label>
+            <label class="form-label" for="areaSqm">{{ 'Area (sq m)' | t }}</label>
             <input id="areaSqm" type="number" min="0" class="form-control" formControlName="areaSqm">
           </div>
           <div class="col-12 col-md-4">
-            <label class="form-label" for="midcRate">MIDC rate Per Square Meter</label>
+            <label class="form-label" for="midcRate">{{ 'MIDC rate / sq m' | t }}</label>
             <input id="midcRate" type="number" min="0" class="form-control" formControlName="midcRate">
           </div>
           <div class="col-12 col-md-4">
-            <label class="form-label" for="consultancyRate">Consultancy rate Per Square Meter</label>
+            <label class="form-label" for="consultancyRate">{{ 'Consultancy rate / sq m' | t }}</label>
             <input id="consultancyRate" type="number" min="0" class="form-control" formControlName="consultancyRate">
           </div>
         </div>
-
-        <p class="mb-3">MIDC plot value: <strong>₹{{ plotValue() | number:'1.0-2' }}</strong>
-          &nbsp;·&nbsp; Total consultancy fee: <strong>₹{{ fee() | number:'1.0-2' }}</strong></p>
-
+        <p class="mb-3">{{ 'MIDC plot value' | t }}: <strong>₹{{ plotValue() | number:'1.0-2' }}</strong>
+          &nbsp;·&nbsp; {{ 'Total consultancy fee' | t }}: <strong>₹{{ fee() | number:'1.0-2' }}</strong></p>
         <div class="table-responsive">
           <table class="table table-bordered align-middle mb-2">
-            <thead class="table-light"><tr><th>Stage</th><th>Milestone</th><th>%</th><th class="text-end">Amount (₹)</th><th></th></tr></thead>
+            <thead class="table-light"><tr><th>{{ 'Stage' | t }}</th><th>{{ 'Milestone' | t }}</th><th>%</th><th class="text-end">{{ 'Amount (₹)' | t }}</th><th></th></tr></thead>
             <tbody>
               @for (r of schedule(); track $index; let i = $index) {
               <tr>
                 <td>{{ i + 1 }}</td>
-                <td><input class="form-control form-control-sm" [ngModel]="r.milestone" (ngModelChange)="setRow(i, 'milestone', $event)" [ngModelOptions]="{standalone: true}" aria-label="Milestone"></td>
-                <td><input type="number" min="0" max="100" step="any" class="form-control form-control-sm" [ngModel]="r.percent" (ngModelChange)="setRow(i, 'percent', $event)" [ngModelOptions]="{standalone: true}" aria-label="Percent"></td>
+                <td><input class="form-control form-control-sm" [ngModel]="r.milestone" (ngModelChange)="setRow(i, 'milestone', $event)" [ngModelOptions]="{standalone: true}" [attr.aria-label]="'Milestone' | t"></td>
+                <td><input type="number" min="0" max="100" step="any" class="form-control form-control-sm" [ngModel]="r.percent" (ngModelChange)="setRow(i, 'percent', $event)" [ngModelOptions]="{standalone: true}" [attr.aria-label]="'Percent' | t"></td>
                 <td class="text-end">{{ fee() * (r.percent || 0) / 100 | number:'1.0-2' }}</td>
-                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" (click)="removeRow(i)" aria-label="Remove stage">×</button></td>
+                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" (click)="removeRow(i)" [attr.aria-label]="'Remove stage' | t">×</button></td>
               </tr>
               }
             </tbody>
             <tfoot>
               <tr class="fw-semibold">
-                <td></td><td>Total</td>
+                <td></td><td>{{ 'Total' | t }}</td>
                 <td [class.text-danger]="!scheduleOk()">{{ scheduleTotal() | number:'1.0-2' }}%</td>
                 <td class="text-end">{{ fee() * scheduleTotal() / 100 | number:'1.0-2' }}</td><td></td>
               </tr>
             </tfoot>
           </table>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-primary" (click)="addRow()">Add stage</button>
-        @if (!scheduleOk()) { <div class="text-danger small mt-1">Every stage needs a name and the total must be 100%.</div> }
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="addRow()">{{ 'Add stage' | t }}</button>
+        @if (!scheduleOk()) { <div class="text-danger small mt-1">{{ 'Every stage needs a name and the total must be 100%.' | t }}</div> }
       </div>
     </section>
 
-    @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+    @if (error()) { <div class="alert alert-danger" role="alert">{{ error() | t }}</div> }
     <div class="action-bar d-flex gap-2 justify-content-end">
-      <a class="btn btn-outline-secondary px-4" routerLink="/customers">Cancel</a>
+      <a class="btn btn-outline-secondary px-4" routerLink="/customers">{{ 'Cancel' | t }}</a>
       <button class="btn btn-primary px-4" [disabled]="saving()">
-        @if (saving()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Saving... }
-        @else { Save customer }
+        @if (saving()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'Saving...' | t }} }
+        @else { {{ 'Save customer' | t }} }
       </button>
     </div>
-  </form> 
+  </form>
 </div>

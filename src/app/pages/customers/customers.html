@@ -1,7 +1,7 @@
 <div class="container-fluid py-3">
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 fw-bold mb-0">Customers</h1>
-    <a class="btn btn-primary" routerLink="/customers/new">+ Add customer</a>
+    <h1 class="h3 fw-bold mb-0">{{ 'Customers' | t }}</h1>
+    <a class="btn btn-primary" routerLink="/customers/new">{{ '+ Add customer' | t }}</a>
   </div>
 
   <!-- Filters -->
@@ -9,22 +9,22 @@
     <div class="card-body">
       <div class="row g-3 align-items-end">
         <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="search">Search</label>
+          <label class="form-label" for="search">{{ 'Search' | t }}</label>
           <input id="search" class="form-control" [(ngModel)]="search" (keyup.enter)="load(1)"
-            placeholder="Name, company, mobile, ID, agent">
+            [placeholder]="'Name, company, mobile, ID, agent' | t">
         </div>
         <div class="col-6 col-md-3 col-xl-2">
-          <label class="form-label" for="stage">Stage</label>
+          <label class="form-label" for="stage">{{ 'Stage' | t }}</label>
           <select id="stage" class="form-select" [ngModel]="stage" (ngModelChange)="onStageChange($event)">
-            <option value="">All</option>
-            @for (s of stages; track s) { <option [value]="s">{{ label(s) }}</option> }
+            <option value="">{{ 'All' | t }}</option>
+            @for (s of stages; track s) { <option [value]="s">{{ label(s) | t }}</option> }
           </select>
         </div>
         @if (agents().length) {
         <div class="col-6 col-md-3 col-xl-2">
-          <label class="form-label" for="agent">Agent</label>
+          <label class="form-label" for="agent">{{ 'Agent' | t }}</label>
           <select id="agent" class="form-select" [ngModel]="agentId" (ngModelChange)="onAgentChange($event)">
-            <option [ngValue]="null">All</option>
+            <option [ngValue]="null">{{ 'All' | t }}</option>
             @for (a of agents(); track a.id) {
             <option [ngValue]="a.id">{{ a.name }}{{ a.isActive ? '' : ' (inactive)' }}</option>
             }
@@ -32,16 +32,16 @@
         </div>
         }
         <div class="col-12 col-xl-4 d-flex gap-2">
-          <button class="btn btn-primary" (click)="load(1)">Search</button>
-          <button class="btn btn-outline-secondary" (click)="clearFilters()">Clear</button>
-          <button class="btn btn-outline-success" (click)="export()">Export Excel</button>
+          <button class="btn btn-primary" (click)="load(1)">{{ 'Search' | t }}</button>
+          <button class="btn btn-outline-secondary" (click)="clearFilters()">{{ 'Clear' | t }}</button>
+          <button class="btn btn-outline-success" (click)="export()">{{ 'Export Excel' | t }}</button>
         </div>
       </div>
     </div>
   </div>
 
   @if (error()) {
-  <div class="alert alert-danger">{{ error() }}</div>
+  <div class="alert alert-danger">{{ error() | t }}</div>
   }
 
   <!-- Table -->
@@ -50,13 +50,13 @@
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Company</th>
-            <th>Contact</th>
-            <th>Mobile</th>
-            <th>Agent</th>
-            <th>Stage</th>
-            <th>Next follow-up</th>
+            <th>{{ 'ID' | t }}</th>
+            <th>{{ 'Company' | t }}</th>
+            <th>{{ 'Contact' | t }}</th>
+            <th>{{ 'Mobile' | t }}</th>
+            <th>{{ 'Agent' | t }}</th>
+            <th>{{ 'Stage' | t }}</th>
+            <th>{{ 'Next follow-up' | t }}</th>
             <th></th>
           </tr>
         </thead>
@@ -71,18 +71,18 @@
             <td>
               <span class="badge rounded-pill stage-badge"
                 [style.background-color]="stageStyle(c).bg" [style.color]="stageStyle(c).fg">
-                {{ c.isLost ? 'Lost' : label(c.stage) }}
+                {{ (c.isLost ? 'Lost' : label(c.stage)) | t }}
               </span>
             </td>
             <td>{{ c.nextFollowUpDate ? (c.nextFollowUpDate | date:'dd MMM yyyy') : '—' }}</td>
             <td class="text-end">
-              <a class="btn btn-sm btn-outline-primary" [routerLink]="['/customers', c.id]">Open</a>
+              <a class="btn btn-sm btn-outline-primary" [routerLink]="['/customers', c.id]">{{ 'Open' | t }}</a>
             </td>
           </tr>
           } @empty {
           <tr>
             <td colspan="8" class="text-center text-muted py-4">
-              @if (loading()) { Loading… } @else { No customers match. Add a customer or clear the filters. }
+              @if (loading()) { {{ 'Loading…' | t }} } @else { {{ 'No customers match. Add a customer or clear the filters.' | t }} }
             </td>
           </tr>
           }
@@ -92,12 +92,12 @@
 
     @if (data(); as d) {
     <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <span class="text-muted">{{ d.total }} customers</span>
+      <span class="text-muted">{{ d.total }} {{ 'customers' | t }}</span>
       <div class="btn-group">
         <button class="btn btn-outline-secondary btn-sm" [disabled]="d.page<=1"
-          (click)="load(d.page-1)">Previous</button>
+          (click)="load(d.page-1)">{{ 'Previous' | t }}</button>
         <button class="btn btn-outline-secondary btn-sm" [disabled]="d.page*d.pageSize>=d.total"
-          (click)="load(d.page+1)">Next</button>
+          (click)="load(d.page+1)">{{ 'Next' | t }}</button>
       </div>
     </div>
     }

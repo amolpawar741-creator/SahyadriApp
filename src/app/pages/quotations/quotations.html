@@ -1,14 +1,14 @@
 <div class="container-fluid py-3">
-  <h1 class="h3 fw-bold mb-4">Quotations & payments</h1>
+  <h1 class="h3 fw-bold mb-4">{{ 'Quotations & payments' | t }}</h1>
 
   <form class="card shadow-sm mb-4" [formGroup]="f" (ngSubmit)="create()">
-    <div class="card-header py-3 fw-semibold">New quotation</div>
+    <div class="card-header py-3 fw-semibold">{{ 'New quotation' | t }}</div>
     <div class="card-body p-4">
       <div class="row g-3">
         <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qc">Customer <span class="text-danger">*</span></label>
+          <label class="form-label" for="qc">{{ 'Customer' | t }} <span class="text-danger">*</span></label>
           <select id="qc" class="form-select" formControlName="customerId" (change)="onCustomer()">
-            <option [ngValue]="null" disabled>Select customer</option>
+            <option [ngValue]="null" disabled>{{ 'Select customer' | t }}</option>
             @for (c of customers(); track c.id) { <option [ngValue]="c.id">{{ c.companyName || c.contactPerson }}
             </option> }
           </select>
@@ -18,71 +18,71 @@
         <div class="alert alert-light border small mb-0">
           <strong>{{ ci.companyName }}</strong> · {{ ci.contactPerson }} · {{ ci.mobile }}
           @if (ci.email) { · {{ ci.email }} }
-          @if (ci.plot) { <br>Plot: {{ ci.plot.location }} · {{ ci.plot.plotNumber }} }
+          @if (ci.plot) { <br>{{ 'Plot' | t }}: {{ ci.plot.location }} · {{ ci.plot.plotNumber }} }
         </div>
         </div>
         }
         <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qp">Plot</label>
+          <label class="form-label" for="qp">{{ 'Plot' | t }}</label>
           <select id="qp" class="form-select" formControlName="plotId" (change)="fillFromPlot()">
-            <option [ngValue]="null">{{ f.controls.customerId.value ? 'Select plot' : 'Select customer first' }}
+            <option [ngValue]="null">{{ (f.controls.customerId.value ? 'Select plot' : 'Select customer first') | t }}
             </option>
             @for (p of plots(); track p.id) { <option [ngValue]="p.id">{{ plotLabel(p) }}</option> }
           </select>
-          @if (plotNote()) { <div class="form-text">{{ plotNote() }}</div> }
+          @if (plotNote()) { <div class="form-text">{{ plotNote() | t }}</div> }
         </div>
         <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qa">Area (sq m)</label>
+          <label class="form-label" for="qa">{{ 'Area (sq m)' | t }}</label>
           <input id="qa" type="number" class="form-control" formControlName="areaSqm">
         </div>
         <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qm">MIDC rate / sq m</label>
+          <label class="form-label" for="qm">{{ 'MIDC rate / sq m' | t }}</label>
           <input id="qm" type="number" class="form-control" formControlName="midcRate">
         </div>
         <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qcr">Consultancy rate / sq m</label>
+          <label class="form-label" for="qcr">{{ 'Consultancy rate / sq m' | t }}</label>
           <input id="qcr" type="number" class="form-control" formControlName="consultancyRate">
         </div>
         <div class="col-12 col-md-6 col-xl-4" style="display: none;">
-          <label class="form-label" for="qad">Advance received (₹)</label>
+          <label class="form-label" for="qad">{{ 'Advance received (₹)' | t }}</label>
           <input id="qad" type="number" class="form-control" formControlName="advanceAmount">
         </div>
         <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qv">Valid until</label>
+          <label class="form-label" for="qv">{{ 'Valid until' | t }}</label>
           <input id="qv" type="date" class="form-control" formControlName="validUntil">
         </div>
         <div class="col-12 col-xl-8">
-          <label class="form-label" for="qt">Payment terms</label>
+          <label class="form-label" for="qt">{{ 'Payment terms' | t }}</label>
           <input id="qt" class="form-control" formControlName="paymentTerms"
-            placeholder="e.g. 50% advance, balance on allotment">
+            [placeholder]="'e.g. 50% advance, balance on allotment' | t">
         </div>
       </div>
 
       <div class="row g-3 mt-2">
         <div class="col-6 col-lg-3">
           <div class="calc-box">
-            <div class="calc-label">MIDC plot value</div>
+            <div class="calc-label">{{ 'MIDC plot value' | t }}</div>
             <div class="calc-value">₹{{ calc().plot | number:'1.0-0' }}</div>
             <div class="small text-muted text-break">({{ words(calc().plot) }})</div>
           </div>
         </div>
         <div class="col-6 col-lg-3">
           <div class="calc-box">
-            <div class="calc-label">Total consultancy fee</div>
+            <div class="calc-label">{{ 'Total consultancy fee' | t }}</div>
             <div class="calc-value">₹{{ calc().fee | number:'1.0-0' }}</div>
             <div class="small text-muted text-break">({{ words(calc().fee) }})</div>
           </div>
         </div>
         <div class="col-6 col-lg-3">
           <div class="calc-box">
-            <div class="calc-label">Total commercial value</div>
+            <div class="calc-label">{{ 'Total commercial value' | t }}</div>
             <div class="calc-value">₹{{ calc().commercial | number:'1.0-0' }}</div>
             <div class="small text-muted text-break">({{ words(calc().commercial) }})</div>
           </div>
         </div>
         <div class="col-6 col-lg-3">
           <div class="calc-box calc-balance">
-            <div class="calc-label">Consultancy balance</div>
+            <div class="calc-label">{{ 'Consultancy balance' | t }}</div>
             <div class="calc-value">₹{{ calc().balance | number:'1.0-0' }}</div>
             <div class="small text-muted text-break">({{ words(calc().balance) }})</div>
           </div>
@@ -92,17 +92,17 @@
       <!-- Consultancy fee payment schedule (typed in by the user) -->
       <div class="mt-4">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="fw-semibold">Consultancy fee payment schedule</span>
-          <button type="button" class="btn btn-sm btn-outline-primary" (click)="addRow()">Add stage</button>
+          <span class="fw-semibold">{{ 'Consultancy fee payment schedule' | t }}</span>
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="addRow()">{{ 'Add stage' | t }}</button>
         </div>
         <div class="table-responsive">
           <table class="table table-bordered align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th class="stage">Stage</th>
-                <th>Milestone</th>
+                <th class="stage">{{ 'Stage' | t }}</th>
+                <th>{{ 'Milestone' | t }}</th>
                 <th class="pct">%</th>
-                <th class="text-end amt">Amount (₹)</th>
+                <th class="text-end amt">{{ 'Amount (₹)' | t }}</th>
                 <th></th>
               </tr>
             </thead>
@@ -112,20 +112,20 @@
                 <td>{{ i + 1 }}</td>
                 <td><input class="form-control form-control-sm" [ngModel]="r.milestone"
                     (ngModelChange)="setRow(i, 'milestone', $event)" [ngModelOptions]="{standalone: true}"
-                    aria-label="Milestone"></td>
+                    [attr.aria-label]="'Milestone' | t"></td>
                 <td><input type="number" min="0" max="100" step="any" class="form-control form-control-sm"
                     [ngModel]="r.percent" (ngModelChange)="setRow(i, 'percent', $event)"
-                    [ngModelOptions]="{standalone: true}" aria-label="Percent"></td>
+                    [ngModelOptions]="{standalone: true}" [attr.aria-label]="'Percent' | t"></td>
                 <td class="text-end">{{ calc().fee * (r.percent || 0) / 100 | number:'1.0-2' }}</td>
                 <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger"
-                    (click)="removeRow(i)" aria-label="Remove stage">×</button></td>
+                    (click)="removeRow(i)" [attr.aria-label]="'Remove stage' | t">×</button></td>
               </tr>
               }
             </tbody>
             <tfoot>
               <tr class="fw-semibold">
                 <td></td>
-                <td>Total</td>
+                <td>{{ 'Total' | t }}</td>
                 <td [class.text-danger]="!scheduleOk()">{{ scheduleTotal() | number:'1.0-2' }}%</td>
                 <td class="text-end">{{ calc().fee * scheduleTotal() / 100 | number:'1.0-2' }}</td>
                 <td></td>
@@ -133,20 +133,20 @@
             </tfoot>
           </table>
         </div>
-        @if (!scheduleOk()) { <div class="text-danger small mt-1">The stages must add up to 100%.</div> }
+        @if (!scheduleOk()) { <div class="text-danger small mt-1">{{ 'The stages must add up to 100%.' | t }}</div> }
       </div>
 
-      @if (error()) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ error() }}</div> }
+      @if (error()) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ error() | t }}</div> }
 
       <button class="btn btn-primary px-4 mt-4" [disabled]="f.invalid || saving() || !scheduleOk()">
-        @if (saving()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Creating… }
-        @else { Create quotation }
+        @if (saving()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'Creating…' | t }} }
+        @else { {{ 'Create quotation' | t }} }
       </button>
     </div>
   </form>
 
   <div class="card shadow-sm">
-    <div class="card-header py-3 fw-semibold">Quotations</div>
+    <div class="card-header py-3 fw-semibold">{{ 'Quotations' | t }}</div>
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0" style="table-layout: fixed; min-width: 1050px;">
         <colgroup>
@@ -155,14 +155,14 @@
         </colgroup>
         <thead>
           <tr>
-            <th class="ps-3">No.</th>
-            <th>Date</th>
-            <th>Customer</th>
-            <th class="text-end">Total</th>
-            <th class="text-end">Payment details</th>
-            <th class="text-end">Outstanding</th>
-            <th class="text-center">Status</th>
-            <th class="ps-4">Actions</th>
+            <th class="ps-3">{{ 'No.' | t }}</th>
+            <th>{{ 'Date' | t }}</th>
+            <th>{{ 'Customer' | t }}</th>
+            <th class="text-end">{{ 'Total' | t }}</th>
+            <th class="text-end">{{ 'Payment details' | t }}</th>
+            <th class="text-end">{{ 'Outstanding' | t }}</th>
+            <th class="text-center">{{ 'Status' | t }}</th>
+            <th class="ps-4">{{ 'Actions' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -176,28 +176,28 @@
               @if (q.payments?.length || q.advanceAmount > 0) {
               <button type="button" class="btn btn-link p-0 fw-bold text-dark text-decoration-underline"
                 (click)="openDetails(q)">{{ inr(receivedOf(q)) }}</button>
-              <div class="small text-muted">{{ q.payments?.length || 0 }} payment{{ q.payments?.length === 1 ? '' : 's' }}</div>
-              } @else { <span class="text-muted">No payments</span> }
+              <div class="small text-muted">{{ q.payments?.length || 0 }} {{ (q.payments?.length === 1 ? 'payment' : 'payments') | t }}</div>
+              } @else { <span class="text-muted">{{ 'No payments' | t }}</span> }
             </td>
             <td class="text-end fw-semibold text-nowrap">{{ inr(q.outstanding) }}</td>
             <td class="text-center">
               <span class="badge rounded-pill" [class.text-bg-success]="q.paymentStatus==='Paid'"
                 [class.text-bg-warning]="q.paymentStatus==='Partial'"
-                [class.text-bg-danger]="q.paymentStatus==='Unpaid'">{{ q.paymentStatus }}</span>
+                [class.text-bg-danger]="q.paymentStatus==='Unpaid'">{{ q.paymentStatus | t }}</span>
             </td>
             <td class="ps-4">
               <!-- fixed button slots: Quotation and MOU line up in every row -->
               <div class="d-flex gap-1 text-nowrap">
-                <button class="btn btn-sm btn-outline-secondary" (click)="pdf(q)">Quotation</button>
+                <button class="btn btn-sm btn-outline-secondary" (click)="pdf(q)">{{ 'Quotation' | t }}</button>
                 <button class="btn btn-sm btn-outline-secondary"
-                  (click)="downloadMou(q.customerId, q.id, true)">MOU</button>
-                @if (q.outstanding > 0) { <button class="btn btn-sm btn-outline-primary" (click)="pay(q)">Add payment</button> }
+                  (click)="downloadMou(q.customerId, q.id, true)">{{ 'MOU' | t }}</button>
+                @if (q.outstanding > 0) { <button class="btn btn-sm btn-outline-primary" (click)="pay(q)">{{ 'Add payment' | t }}</button> }
               </div>
             </td>
           </tr>
           } @empty {
           <tr>
-            <td colspan="8" class="text-center text-muted py-4">No quotations yet.</td>
+            <td colspan="8" class="text-center text-muted py-4">{{ 'No quotations yet.' | t }}</td>
           </tr>
           }
         </tbody>
@@ -210,19 +210,19 @@
 <div class="overlay" (click)="closeDetails()"></div>
 <div class="send-dialog card shadow" role="dialog" aria-modal="true" aria-label="Payment details">
   <div class="card-header py-3 d-flex justify-content-between align-items-center bg-dark text-white">
-    <span class="fw-semibold">Payments · {{ d.quotationNo }} · {{ d.customer }}</span>
+    <span class="fw-semibold">{{ 'Payments' | t }} · {{ d.quotationNo }} · {{ d.customer }}</span>
     <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="closeDetails()"></button>
   </div>
   <div class="card-body">
     <div class="table-responsive">
       <table class="table table-sm table-bordered align-middle mb-3">
         <thead class="table-dark">
-          <tr><th>#</th><th>Date</th><th>Mode</th><th>Reference</th><th class="text-end">Amount (₹)</th></tr>
+          <tr><th>#</th><th>{{ 'Date' | t }}</th><th>{{ 'Mode' | t }}</th><th>{{ 'Reference' | t }}</th><th class="text-end">{{ 'Amount (₹)' | t }}</th></tr>
         </thead>
         <tbody>
           @if (d.advanceAmount > 0) {
           <tr>
-            <td>—</td><td>{{ d.quotationDate.slice(0,10) }}</td><td>Advance</td><td>—</td>
+            <td>—</td><td>{{ d.quotationDate.slice(0,10) }}</td><td>{{ 'Advance' | t }}</td><td>—</td>
             <td class="text-end fw-semibold">{{ d.advanceAmount | number:'1.0-2' }}</td>
           </tr>
           }
@@ -238,19 +238,19 @@
         </tbody>
         <tfoot>
           <tr class="fw-bold">
-            <td colspan="4" class="text-end">Total received</td>
+            <td colspan="4" class="text-end">{{ 'Total received' | t }}</td>
             <td class="text-end">{{ receivedOf(d) | number:'1.0-2' }}</td>
           </tr>
           <tr>
-            <td colspan="4" class="text-end">Outstanding</td>
+            <td colspan="4" class="text-end">{{ 'Outstanding' | t }}</td>
             <td class="text-end">{{ d.outstanding | number:'1.0-2' }}</td>
           </tr>
         </tfoot>
       </table>
     </div>
     <div class="d-flex gap-2">
-      @if (d.outstanding > 0) { <button class="btn btn-primary" (click)="closeDetails(); pay(d)">Add payment</button> }
-      <button class="btn btn-outline-secondary" (click)="closeDetails()">Close</button>
+      @if (d.outstanding > 0) { <button class="btn btn-primary" (click)="closeDetails(); pay(d)">{{ 'Add payment' | t }}</button> }
+      <button class="btn btn-outline-secondary" (click)="closeDetails()">{{ 'Close' | t }}</button>
     </div>
   </div>
 </div>
@@ -298,7 +298,7 @@
         @if (sending()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Sending… }
         @else { {{ sendResult() ? 'Send again' : 'Send' }} }
       </button>
-      <button class="btn btn-outline-secondary" (click)="closeSend()">Close</button>
+      <button class="btn btn-outline-secondary" (click)="closeSend()">{{ 'Close' | t }}</button>
     </div>
   </div>
 </div>

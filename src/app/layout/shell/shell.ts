@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from '../../core/service/auth';
-
+import { LanguageSwitcher } from '../../core/i18n/LanguageSwitcher';
+import { TPipe } from '../../core/pipes/t-pipe';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive,LanguageSwitcher, TPipe],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })
@@ -20,8 +21,8 @@ auth = inject(Auth);
     { to: '/agents',     text: 'Regional Officer',       icon: 'person-badge',       adminOnly: true  },
     { to: '/followups',  text: 'Follow-ups',   icon: 'telephone-outbound', adminOnly: true  },
     { to: '/quotations', text: 'Quotations / MOU',   icon: 'file-earmark-text',  adminOnly: false },
-    { to: '/plots',      text: 'MIDC & Plots', icon: 'geo-alt',            adminOnly: true  },
-    { to: '/midc-sync',      text: 'Sync MIDC', icon: 'geo-alt',            adminOnly: true  }]
+    { to: '/plots',      text: 'Industrial Area & Plots', icon: 'geo-alt',            adminOnly: true  },
+    { to: '/midc-sync',      text: 'Sync Industries', icon: 'geo-alt',            adminOnly: true  }]
     
 
   visibleLinks = computed(() => this.links.filter(l => !l.adminOnly || this.auth.isAdmin()));

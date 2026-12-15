@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api } from '../../core/service/api';
+import { TPipe } from '../../core/pipes/t-pipe';
 
 
 interface ChannelResult { sent: boolean; error?: string | null; }
@@ -10,7 +11,7 @@ interface SendResponse { link: string; expiresAt: string; email?: ChannelResult 
 
 @Component({
   selector: 'app-quotations',
-  imports: [ReactiveFormsModule, FormsModule, DecimalPipe],
+  imports: [TPipe, ReactiveFormsModule, FormsModule, DecimalPipe],
   templateUrl: './quotations.html',
   styleUrl: './quotations.css',
 })

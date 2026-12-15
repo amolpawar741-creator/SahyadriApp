@@ -4,9 +4,10 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { Api } from '../../core/service/api';
+import { TPipe } from '../../core/pipes/t-pipe';
 import { Agent } from '../../core/models';
 
-interface Field { k: string; l: string; t?: string; req?: boolean; select?: 'agent'; span?: number; }
+interface Field { k: string; l: string; t?: string; req?: boolean; select?: 'agent' | 'district' | 'industryArea' | 'plot'; span?: number; }
 interface Section { title: string; fields: Field[]; }
 interface PlotOption { id: number; plotNumber: string; areaSqm?: number | null; ratePerSqm?: number | null; }
 interface Stage { milestone: string; percent: number; }
@@ -21,7 +22,7 @@ const DEFAULT_SCHEDULE: Stage[] = [
 
 @Component({
   selector: 'app-customer-form',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, DecimalPipe],
+  imports: [TPipe, ReactiveFormsModule, FormsModule, RouterLink, DecimalPipe],
   templateUrl: './customer-form.html',
   styleUrl: './customer-form.css',
 })
@@ -53,16 +54,27 @@ export class CustomerForm implements OnInit {
       { k: 'designation', l: 'Designation' },
       { k: 'contactPerson', l: 'Contact person', req: true },
       { k: 'mobile', l: 'Mobile number', req: true },
-      { k: 'address', l: 'Customer address' },
+      // { k: 'altMobile', l: 'Alternate mobile' },
+        { k: 'address', l: 'Address' },
       { k: 'email', l: 'Primary contact email ID', t: 'email' } ] },
     { title: 'RO Details', fields: [
       { k: 'agentId', l: 'Assigned agent', select: 'agent' },
       { k: 'leadSource', l: 'Lead source' },
-      { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' } ] }
+      { k: 'enquiryDate', l: 'Date of enquiry', t: 'date' } ] },
+    // optional: shown on the quotation PDF (name, address). Leave blank to use the applicant name.
+    { title: 'Company Details (optional)', fields: [
+      { k: 'companyName', l: 'Company name' },
+      { k: 'industryType', l: 'Industry type' },
+      { k: 'website', l: 'Website' },
+      { k: 'city', l: 'City' },
+      { k: 'state', l: 'State' },
+      { k: 'address', l: 'Company address', t: 'textarea', span: 2 } ] },
+    { title: 'Plot Details', fields: [
+      { k: 'district', l: 'District', select: 'district' },
+      { k: 'industryArea', l: 'Industry / MIDC Area', select: 'industryArea' },
+      { k: 'midcPlotRecordId', l: 'Plot number', select: 'plot' } ] }
   ];
 
-  // companyName, industryType, website, city, and state have no inputs;
-  // they stay here so that editing an old customer does not erase them
   f = this.fb.group({
     applicantName: ['', Validators.required],
     contactPerson: ['', Validators.required],
@@ -90,7 +102,13 @@ export class CustomerForm implements OnInit {
   col(c: Field) { return c.span === 2 ? 'col-12 col-md-8' : 'col-12 col-sm-6 col-md-4'; }
 
   plotLabel(p: PlotOption) {
-    return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} Per Square Meter` : p.plotNumber;
+    return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} sq m` : p.plotNumber;
+  }
+
+  // the plot currently chosen in the dropdown (used for the "no area / rate" hint)
+  selectedPlot(): PlotOption | null {
+    const id = this.f.controls.midcPlotRecordId.value;
+    return id == null ? null : this.plots().find(x => x.id === id) ?? null;
   }
 
   // ---------- payment schedule ----------
@@ -105,26 +123,14 @@ export class CustomerForm implements OnInit {
   removeRow(i: number) { this.schedule.update(rows => rows.filter((_, k) => k !== i)); }
 
   // ---------- plot ----------
+  // fill area / rate from the chosen plot, but never overwrite typed values with nothing
   fillFromPlot() {
-    this.showManual.set(false);
-    this.plotError.set('');
-    const p = this.plots().find(x => x.id === this.f.value.midcPlotRecordId);
-    if (p) this.f.patchValue({ areaSqm: p.areaSqm ?? 0, midcRate: p.ratePerSqm ?? 0 });
-  }
-
-  toggleManualPlot() {
-    const next = !this.showManual();
-    this.showManual.set(next);
-    this.plotError.set('');
-    this.manualPlot = '';
-    if (next) {
-      this.f.patchValue({
-        midcPlotRecordId: null,
-        areaSqm: 0,
-        midcRate: 0,
-        consultancyRate: 0
-      });
-    }
+    const p = this.selectedPlot();
+    if (!p) return;
+    this.f.patchValue({
+      areaSqm: p.areaSqm ?? this.f.value.areaSqm ?? 0,
+      midcRate: p.ratePerSqm ?? this.f.value.midcRate ?? 0
+    });
   }
 
   addManualPlot() {
@@ -140,18 +146,10 @@ export class CustomerForm implements OnInit {
     }).subscribe({
       next: p => {
         this.addingPlot.set(false);
-        if (this.f.controls.industryArea.value !== v.industryArea) return;
-        const addedPlot: PlotOption = {
-          ...p,
-          areaSqm: p.areaSqm ?? +(v.areaSqm ?? 0),
-          ratePerSqm: p.ratePerSqm ?? +(v.midcRate ?? 0)
-        };
-        this.plots.update(list => list.some(x => x.id === addedPlot.id) ? list : [addedPlot, ...list]);
-        this.f.patchValue({
-          midcPlotRecordId: addedPlot.id,
-          areaSqm: addedPlot.areaSqm ?? 0,
-          midcRate: addedPlot.ratePerSqm ?? 0
-        });
+        if (this.f.controls.industryArea.value !== v.industryArea) return; // area changed meanwhile
+        this.plots.update(list => list.some(x => x.id === p.id) ? list : [p, ...list]);
+        this.f.patchValue({ midcPlotRecordId: p.id });
+        this.fillFromPlot();
         this.manualPlot = '';
         this.showManual.set(false);
       },
@@ -262,7 +260,7 @@ export class CustomerForm implements OnInit {
     const { industryArea, areaSqm, midcRate, consultancyRate, ...raw } = this.f.getRawValue();
     const body = {
       ...raw,
-      companyName: raw.applicantName,               // the API requires CompanyName
+      companyName: raw.companyName?.trim() || raw.applicantName,   // the API requires CompanyName
       district: raw.district === NO_DISTRICT ? '' : raw.district
     };
     const req = this.id ? this.api.put(`customers/${this.id}`, body) : this.api.post<any>('customers', body);
