@@ -1,137 +1,190 @@
 <div class="container-fluid py-3">
-    <h1 class="h3 fw-bold mb-4">Regional Officer</h1>
+  <h1 class="h4 mb-3">Regional Officer</h1>
 
-    <!-- Login credentials (shown once after create / reset) -->
-    @if (creds(); as c) {
-      <div class="alert alert-success d-flex justify-content-between align-items-start" role="alert">
-        <div>
-          <div class="fw-semibold mb-1">Login ready for {{ c.name }}</div>
-          <div>Username: <b>{{ c.username }}</b></div>
-          <div>Password: <b>{{ c.password }}</b></div>
-          <div class="small text-muted mt-1">Note this down now. The password is not shown again.</div>
+  @if (creds(); as c) {
+    <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <div class="fw-semibold">Login ready for {{ c.name }}</div>
+        <div class="small mt-1">
+          Username: <strong>{{ c.username }}</strong> ·
+          Password: <strong>{{ c.password }}</strong>
         </div>
-        <div class="d-flex gap-2">
-          <button type="button" class="btn btn-sm btn-outline-success" (click)="copyCreds(c)">Copy</button>
-          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="creds.set(null)">Close</button>
-        </div>
+        <div class="text-muted small">Note this down now. The password is not shown again.</div>
       </div>
-    }
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-success" (click)="copyCreds(c)">Copy</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="creds.set(null)">Close</button>
+      </div>
+    </div>
+  }
 
-    <!-- Register / Edit form -->
-    <form class="card shadow-sm mb-4" [formGroup]="f" (ngSubmit)="save()" novalidate>
-      <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <span class="fw-semibold">{{ editId ? 'Edit RO' : 'Register RO' }}</span>
-        @if (editId) { <span class="badge text-bg-warning">Editing</span> }
+  <!-- Register / Edit RO Form -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="h6 mb-0">{{ editId ? 'Edit RO' : 'Register RO' }}</h2>
+        @if (editId) {
+          <span class="badge bg-warning-subtle text-warning-emphasis">Editing</span>
+        }
       </div>
-      <div class="card-body p-4">
+
+      <form [formGroup]="f" (ngSubmit)="save()">
         <div class="row g-3">
-          <div class="col-12 col-sm-6 col-lg-4">
-            <label class="form-label" for="name">Name <span class="text-danger">*</span></label>
-            <input id="name" class="form-control" formControlName="name" placeholder="Enter RO name"
-                   [class.is-invalid]="invalid('name')">
-            @if (invalid('name')) { <div class="invalid-feedback">Name is required</div> }
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" formControlName="name" [class.is-invalid]="invalid('name')" />
+            @if (invalid('name')) {
+              <div class="invalid-feedback">Name is required</div>
+            }
           </div>
-          <div class="col-12 col-sm-6 col-lg-4">
-            <label class="form-label" for="mobile">Mobile (also the login username) <span class="text-danger">*</span></label>
-            <input id="mobile" class="form-control" formControlName="mobile" placeholder="10-digit mobile number"
-                   maxlength="10" inputmode="numeric" [class.is-invalid]="invalid('mobile')">
-            @if (invalid('mobile')) { <div class="invalid-feedback">Enter a valid 10-digit mobile number</div> }
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">
+              Mobile (also the login username) <span class="text-danger">*</span>
+            </label>
+            <input type="text" class="form-control" formControlName="mobile" [class.is-invalid]="invalid('mobile')" />
+            @if (invalid('mobile')) {
+              <div class="invalid-feedback">Enter a valid 10-digit mobile number</div>
+            }
           </div>
-          <div class="col-12 col-sm-6 col-lg-4">
-            <label class="form-label" for="email">Email</label>
-            <input id="email" type="email" class="form-control" formControlName="email" placeholder="name@example.com">
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Email</label>
+            <input type="email" class="form-control" formControlName="email" />
           </div>
-          <div class="col-12 col-sm-6 col-lg-4">
-            <label class="form-label" for="region">Assigned region</label>
-            <input id="region" class="form-control" formControlName="region" placeholder="e.g. Pune, Nashik">
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Assigned region</label>
+            <input type="text" class="form-control" formControlName="region" />
           </div>
-          <div class="col-12 col-sm-6 col-lg-4">
-            <label class="form-label" for="comm">Commission (Rs.)</label>
-            <input id="comm" class="form-control" formControlName="commissionTerms" ><!--  placeholder="e.g. 2% of consultancy fee" -->
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Commission / incentive</label>
+            <input type="text" class="form-control" formControlName="commissionTerms" />
           </div>
-          <div class="col-12 col-sm-6 col-lg-4">
-            <label class="form-label" for="status">Status</label>
-            <select id="status" class="form-select" formControlName="isActive">
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Status</label>
+            <select class="form-select" formControlName="isActive">
               <option [ngValue]="true">Active</option>
               <option [ngValue]="false">Inactive</option>
             </select>
           </div>
 
           @if (!editId) {
-            <div class="col-12 col-sm-6 col-lg-4">
-              <label class="form-label" for="pw">Login password</label>
+            <div class="col-12 col-sm-6 col-md-4">
+              <label class="form-label small fw-medium mb-1">Login password</label>
               <div class="input-group">
-                <input id="pw" class="form-control" formControlName="password"
-                       [type]="showPw() ? 'text' : 'password'" autocomplete="new-password"
-                       placeholder="Leave blank to auto-generate" [class.is-invalid]="invalid('password')">
-                <button type="button" class="btn btn-outline-secondary" (click)="showPw.set(!showPw())"
-                        [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'">
-                  <i class="bi" [class.bi-eye]="!showPw()" [class.bi-eye-slash]="showPw()"></i>
+                <input
+                  [type]="showPw() ? 'text' : 'password'"
+                  class="form-control"
+                  formControlName="password"
+                  placeholder="Leave blank to auto-generate"
+                  [class.is-invalid]="invalid('password')" />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  (click)="showPw.set(!showPw())">
+                  {{ showPw() ? 'Hide' : 'Show' }}
                 </button>
-                @if (invalid('password')) { <div class="invalid-feedback">At least 6 characters</div> }
               </div>
+              @if (invalid('password')) {
+                <div class="text-danger small mt-1">At least 6 characters</div>
+              }
               <div class="form-text">A login is created for this RO with the mobile number as username.</div>
             </div>
           }
         </div>
 
-        @if (error()) { <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ error() }}</div> }
+        @if (error()) {
+          <div class="alert alert-danger py-2 small mt-3 mb-0">{{ error() }}</div>
+        }
 
-        <div class="d-flex gap-2 mt-4">
-          <button class="btn btn-primary px-4" [disabled]="busy()">{{ editId ? 'Update RO' : 'Save RO' }}</button>
+        <div class="d-flex gap-2 mt-3">
+          <button type="submit" class="btn btn-primary" [disabled]="busy()">
+            {{ editId ? 'Update RO' : 'Save RO' }}
+          </button>
           @if (editId) {
-            <button type="button" class="btn btn-outline-secondary px-4" (click)="reset()">Cancel</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="reset()">Cancel</button>
           }
         </div>
-      </div>
-    </form>
+      </form>
+    </div>
+  </div>
 
-    <!-- Comparison table -->
-    <div class="card shadow-sm">
-      <div class="card-header py-3 fw-semibold">RO comparison</div>
+  <!-- Agent Comparison Table -->
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <h2 class="h6 mb-3">Agent comparison</h2>
+
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-          <thead>
+          <thead class="table-light">
             <tr>
-              <th>ID</th><th>Name</th><th>Login</th>
-              <th class="text-end">Enquiries</th><th class="text-end">Active</th><th class="text-end">Deals</th>
-              <th class="text-end">Calls</th><th class="text-end">Meetings</th><th class="text-end">Site visits</th>
-              <th class="text-end">Revenue</th><th></th>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Login</th>
+              <th>Enquiries</th>
+              <th>Active</th>
+              <th>Deals</th>
+              <th>Calls</th>
+              <th>Meetings</th>
+              <th>Site visits</th>
+              <th>Revenue</th>
+              <th class="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
             @for (p of perf(); track p.agentId) {
               <tr>
-                <td class="fw-medium">{{ p.agentCode }}</td>
-                <td>{{ p.name }}</td>
-                <td>
+                <td class="text-muted small">{{ p.agentCode }}</td>
+                <td class="fw-medium">{{ p.name }}</td>
+                <td class="small">
                   @if (loginOf(p.agentId); as l) {
-                    <span class="badge" [class.text-bg-success]="l.isActive" [class.text-bg-secondary]="!l.isActive">{{ l.username }}</span>
+                    {{ l.username }}
                   } @else {
-                    <span class="badge text-bg-warning">No login</span>
+                    <span class="text-muted">No login</span>
                   }
                 </td>
-                <td class="text-end">{{ p.totalEnquiries }}</td>
-                <td class="text-end">{{ p.activeCustomers }}</td>
-                <td class="text-end">{{ p.completedDeals }}</td>
-                <td class="text-end">{{ p.calls }}</td>
-                <td class="text-end">{{ p.meetings }}</td>
-                <td class="text-end">{{ p.siteVisits }}</td>
-                <td class="text-end fw-semibold">{{ p.revenue | currency:'INR':'symbol':'1.0-0' }}</td>
+                <td>{{ p.totalEnquiries }}</td>
+                <td>{{ p.activeCustomers }}</td>
+                <td>{{ p.completedDeals }}</td>
+                <td>{{ p.calls }}</td>
+                <td>{{ p.meetings }}</td>
+                <td>{{ p.siteVisits }}</td>
+                <td>{{ p.revenue | currency:'INR':'symbol':'1.0-0' }}</td>
                 <td class="text-end text-nowrap">
-                  <button class="btn btn-sm btn-outline-primary me-1" (click)="edit(p.agentId)">Edit</button>
-                  @if (loginOf(p.agentId)) {
-                    <button class="btn btn-sm btn-outline-secondary" (click)="resetPassword(p)">Reset password</button>
-                  } @else {
-                    <button class="btn btn-sm btn-outline-success" (click)="createLogin(p)">Create login</button>
-                  }
+                  <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-primary" (click)="edit(p.agentId)">
+                      Edit
+                    </button>
+                    @if (loginOf(p.agentId)) {
+                      <button type="button" class="btn btn-outline-secondary" (click)="resetPassword(p)">
+                        Reset password
+                      </button>
+                    } @else {
+                      <button type="button" class="btn btn-outline-secondary" (click)="createLogin(p)">
+                        Create login
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger"
+                      [disabled]="deletingId() === p.agentId"
+                      (click)="deleteAgent(p)">
+                      {{ deletingId() === p.agentId ? 'Deleting...' : 'Delete RO' }}
+                    </button>
+                  </div>
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="11" class="text-center text-muted py-4">No RO registered yet.</td></tr>
+              <tr>
+                <td colspan="11" class="text-center text-muted py-4">No agents registered yet.</td>
+              </tr>
             }
           </tbody>
         </table>
       </div>
     </div>
   </div>
+</div>

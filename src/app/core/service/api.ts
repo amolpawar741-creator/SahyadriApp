@@ -14,6 +14,10 @@ export class Api {
   get<T>(path: string, params?: Record<string, any>) { return this.http.get<T>(`${API_URL}/${path}`, { params: this.p(params) }); }
   post<T>(path: string, body: any) { return this.http.post<T>(`${API_URL}/${path}`, body); }
   put<T>(path: string, body: any) { return this.http.put<T>(`${API_URL}/${path}`, body); }
+  delete<T = void>(path: string) {
+  return this.http.delete<T>(`${API_URL}/${path.replace(/^\/+/, '')}`);
+}
+
   patch<T>(path: string, body: any = {}) { return this.http.patch<T>(`${API_URL}/${path}`, body); }
   blob(path: string, params?: Record<string, any>) { return this.http.get(`${API_URL}/${path}`, { params: this.p(params), responseType: 'blob' }); }
   download(path: string, name: string, params?: Record<string, any>) {

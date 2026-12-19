@@ -4,7 +4,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api } from '../../core/service/api';
 import { Agent } from '../../core/models';
 
-
 interface AgentLogin { agentId: number; username: string; isActive: boolean; }
 interface Creds { name: string; username: string; password: string; }
 
@@ -14,17 +13,27 @@ interface Creds { name: string; username: string; password: string; }
   templateUrl: './agents.html',
   styleUrl: './agents.css',
 })
-export class Agents {
- private api = inject(Api); private fb = inject(FormBuilder);
-  perf = signal<any[]>([]); all = signal<Agent[]>([]); logins = signal<AgentLogin[]>([]);
+export class Agents implements OnInit {
+  private api = inject(Api);
+  private fb = inject(FormBuilder);
+
+  perf = signal<any[]>([]);
+  all = signal<Agent[]>([]);
+  logins = signal<AgentLogin[]>([]);
   creds = signal<Creds | null>(null);
-  error = signal(''); busy = signal(false); showPw = signal(false);
+  error = signal('');
+  busy = signal(false);
+  showPw = signal(false);
+  deletingId = signal<number | null>(null);
   editId = 0;
 
   f = this.fb.nonNullable.group({
     name: ['', Validators.required],
     mobile: ['', [Validators.required, Validators.pattern(/^[6-9]\d{9}$/)]],
-    email: [''], region: [''], commissionTerms: [''], isActive: [true],
+    email: [''],
+    region: [''],
+    commissionTerms: [''],
+    isActive: [true],
     password: ['', Validators.minLength(6)]          // optional; blank = auto-generate
   });
 
@@ -40,17 +49,25 @@ export class Agents {
   invalid(k: string) { const c = this.f.get(k); return !!c && c.invalid && c.touched; }
 
   edit(id: number) {
-    const a = this.all().find(x => x.id === id); if (!a) return;
-    this.editId = id; this.error.set('');
+    const a = this.all().find(x => x.id === id);
+    if (!a) return;
+    this.editId = id;
+    this.error.set('');
     this.f.patchValue({ ...(a as any), password: '' });
     scrollTo(0, 0);
   }
 
-  reset() { this.editId = 0; this.error.set(''); this.showPw.set(false); this.f.reset({ isActive: true }); }
+  reset() {
+    this.editId = 0;
+    this.error.set('');
+    this.showPw.set(false);
+    this.f.reset({ isActive: true });
+  }
 
   save() {
     if (this.f.invalid) { this.f.markAllAsTouched(); return; }
-    this.busy.set(true); this.error.set('');
+    this.busy.set(true);
+    this.error.set('');
     const { password, ...agent } = this.f.getRawValue();
 
     if (this.editId) {
@@ -62,13 +79,41 @@ export class Agents {
       this.api.post<any>('agents', { ...agent, password }).subscribe({
         next: r => {
           this.busy.set(false);
-          this.creds.set({ name: r.name, username: r.username, password: r.temporaryPassword ?? (password || '(the password you entered)') });
-          this.reset(); this.load();
+          this.creds.set({
+            name: r.name,
+            username: r.username,
+            password: r.temporaryPassword ?? (password || '(the password you entered)')
+          });
+          this.reset();
+          this.load();
         },
         error: e => this.fail(e, 'Could not save agent.')
       });
     }
   }
+
+  deleteAgent(p: any) {
+    if (this.deletingId()) return;
+    if (!confirm(`Are you sure you want to delete RO "${p.name}" (${p.agentCode})? Their login will be disabled.`)) {
+      return;
+    }
+
+    this.deletingId.set(p.agentId);
+    this.api.delete(`agents/${p.agentId}`).subscribe({
+      next: () => {
+        this.deletingId.set(null);
+        if (this.editId === p.agentId) {
+          this.reset();
+        }
+        this.load();
+      },
+      error: (e: any) => {
+        this.deletingId.set(null);
+        alert(e.error?.message ?? 'Could not delete RO.');
+      }
+    });
+  }
+
 
   // For agents created before logins existed
   createLogin(p: any) {
@@ -95,5 +140,8 @@ export class Agents {
     else alert(text);     // plain-HTTP sites have no clipboard access
   }
 
-  private fail(e: any, fallback: string) { this.busy.set(false); this.error.set(e.error?.message ?? fallback); }
+  private fail(e: any, fallback: string) {
+    this.busy.set(false);
+    this.error.set(e.error?.message ?? fallback);
+  }
 }

@@ -2,16 +2,13 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api } from '../../core/service/api';
-import { TPipe } from '../../core/pipes/t-pipe';
-
 
 interface ChannelResult { sent: boolean; error?: string | null; }
 interface SendResponse { link: string; expiresAt: string; email?: ChannelResult | null; sms?: ChannelResult | null; }
 
-
 @Component({
   selector: 'app-quotations',
-  imports: [TPipe, ReactiveFormsModule, FormsModule, DecimalPipe],
+  imports: [ReactiveFormsModule, FormsModule, DecimalPipe],
   templateUrl: './quotations.html',
   styleUrl: './quotations.css',
 })
@@ -40,20 +37,36 @@ export class Quotations implements OnInit {
   }
   addRow() { this.schedule.update(rows => [...rows, { milestone: '', percent: 0 }]); }
   removeRow(i: number) { this.schedule.update(rows => rows.filter((_, k) => k !== i)); }
+
   rows = signal<any[]>([]);
   error = signal('');
   saving = signal(false);
+  deletingId = signal<number | null>(null);
+  editingId = signal<number | null>(null);   // set while an existing quotation is being edited
+  editingNo = signal('');
 
   sendFor = signal<any | null>(null);
-  detailsFor = signal<any | null>(null);   // quotation whose payment details are open
-  interestFor = signal<any | null>(null);
-  il = { turnover: '', investment: '', employees: null as number | null, existingAddress: '' };
   sending = signal(false);
   sendResult = signal<SendResponse | null>(null);
   sendError = signal('');
   viaEmail = true;
   viaSms = false;            // turn on once SMS is set up on the server
   readonly validDays = 7;
+
+  // ---- payments pop-up: history of the quotation + a form to add one ----
+  payFor = signal<any | null>(null);
+  payMode = signal<'history' | 'add'>('history');   // history: from the Outstanding amount, add: from "Add payment"
+  history = signal<any[]>([]);
+  historyLoading = signal(false);
+  paySaving = signal(false);
+  payError = signal('');
+  readonly modes = ['UPI', 'Cash', 'NEFT', 'Cheque', 'Bank transfer'];
+  payForm = this.fb.group({
+    paymentDate: [new Date().toISOString().slice(0, 10), Validators.required],
+    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    mode: ['UPI', Validators.required],
+    reference: ['']
+  });
 
   private readonly defaults = {
     customerId: null as number | null, plotId: null as number | null, areaSqm: 0,
@@ -81,7 +94,11 @@ export class Quotations implements OnInit {
   load() {
     const customerId = this.f.controls.customerId.value;
     this.api.get<any[]>('quotations', customerId ? { customerId } : {}).subscribe(r => {
-      if (this.f.controls.customerId.value === customerId) this.rows.set(r);
+      if (this.f.controls.customerId.value !== customerId) return;
+      this.rows.set(r);
+      // keep the open payments pop-up showing the latest totals
+      const open = this.payFor();
+      if (open) { const fresh = r.find(x => x.id === open.id); if (fresh) this.payFor.set(fresh); }
     });
   }
 
@@ -132,111 +149,6 @@ export class Quotations implements OnInit {
     });
   }
 
-  // "Newasa · FD-21 · 1000 sq m": only the parts that exist
-  plotLabel(p: any) {
-    return [p.location, p.plotNumber, p.areaSqm ? `${p.areaSqm} sq m` : null].filter(Boolean).join(' \u00b7 ');
-  }
-
-  // amount in words, Indian system (Lakh / Crore), rounded to whole rupees like the amount shown
- 
-words(value: number): string {
-  let n = Math.round(+value || 0);
-
-  if (n === 0) return 'शून्य रुपये फक्त';
-
-  const one = [
-    '', 'एक', 'दोन', 'तीन', 'चार', 'पाच', 'सहा',
-    'सात', 'आठ', 'नऊ', 'दहा', 'अकरा', 'बारा',
-    'तेरा', 'चौदा', 'पंधरा', 'सोळा', 'सतरा',
-    'अठरा', 'एकोणीस'
-  ];
-
-  const ten = [
-    '', '', 'वीस', 'तीस', 'चाळीस', 'पन्नास',
-    'साठ', 'सत्तर', 'ऐंशी', 'नव्वद'
-  ];
-
-  const below100 = (x: number): string => {
-    if (x < 20) return one[x];
-
-    const t = ten[Math.floor(x / 10)];
-    const u = x % 10;
-
-    // Marathi number names from 21 to 99
-    const special: Record<number, string> = {
-      21: 'एकवीस', 22: 'बावीस', 23: 'तेवीस',
-      24: 'चोवीस', 25: 'पंचवीस', 26: 'सव्वीस',
-      27: 'सत्तावीस', 28: 'अठ्ठावीस', 29: 'एकोणतीस',
-      31: 'एकतीस', 32: 'बत्तीस', 33: 'तेहतीस',
-      34: 'चौतीस', 35: 'पस्तीस', 36: 'छत्तीस',
-      37: 'सदतीस', 38: 'अडतीस', 39: 'एकोणचाळीस',
-      41: 'एक्केचाळीस', 42: 'बेचाळीस', 43: 'त्रेचाळीस',
-      44: 'चव्वेचाळीस', 45: 'पंचेचाळीस',
-      46: 'सेहेचाळीस', 47: 'सत्तेचाळीस',
-      48: 'अठ्ठेचाळीस', 49: 'एकोणपन्नास',
-      51: 'एकावन्न', 52: 'बावन्न', 53: 'त्रेपन्न',
-      54: 'चोपन्न', 55: 'पंचावन्न', 56: 'छप्पन्न',
-      57: 'सत्तावन्न', 58: 'अठ्ठावन्न', 59: 'एकोणसाठ',
-      61: 'एकसष्ट', 62: 'बासष्ट', 63: 'त्रेसष्ट',
-      64: 'चौसष्ट', 65: 'पासष्ट', 66: 'सहासष्ट',
-      67: 'सदुसष्ट', 68: 'अडुसष्ट', 69: 'एकोणसत्तर',
-      71: 'एकाहत्तर', 72: 'बहात्तर', 73: 'त्र्याहत्तर',
-      74: 'चौर्‍याहत्तर', 75: 'पंचाहत्तर',
-      76: 'शहात्तर', 77: 'सत्त्याहत्तर',
-      78: 'अठ्ठ्याहत्तर', 79: 'एकोणऐंशी',
-      81: 'एक्याऐंशी', 82: 'ब्याऐंशी', 83: 'त्र्याऐंशी',
-      84: 'चौऱ्याऐंशी', 85: 'पंच्याऐंशी',
-      86: 'शहाऐंशी', 87: 'सत्त्याऐंशी',
-      88: 'अठ्ठ्याऐंशी', 89: 'एकोणनव्वद',
-      91: 'एक्याण्णव', 92: 'ब्याण्णव', 93: 'त्र्याण्णव',
-      94: 'चौऱ्याण्णव', 95: 'पंच्याण्णव',
-      96: 'शहाण्णव', 97: 'सत्त्याण्णव',
-      98: 'अठ्ठ्याण्णव', 99: 'नव्याण्णव'
-    };
-
-    return special[x] || (u === 0 ? t : `${t} ${one[u]}`);
-  };
-
-  const below1000 = (x: number): string => {
-    const parts: string[] = [];
-
-    if (x >= 100) {
-      const hundreds: Record<number, string> = {
-        1: 'एकशे', 2: 'दोनशे', 3: 'तीनशे',
-        4: 'चारशे', 5: 'पाचशे', 6: 'सहाशे',
-        7: 'सातशे', 8: 'आठशे', 9: 'नऊशे'
-      };
-
-      parts.push(hundreds[Math.floor(x / 100)]);
-      x %= 100;
-    }
-
-    if (x > 0) parts.push(below100(x));
-
-    return parts.join(' ');
-  };
-
-  const parts: string[] = [];
-
-  const units: [number, string][] = [
-    [10000000, 'कोटी'],
-    [100000, 'लाख'],
-    [1000, 'हजार']
-  ];
-
-  for (const [div, name] of units) {
-    if (n >= div) {
-      parts.push(`${below1000(Math.floor(n / div))} ${name}`);
-      n %= div;
-    }
-  }
-
-  if (n > 0) parts.push(below1000(n));
-
-  return `${parts.join(' ')} रुपये फक्त`;
-}
-
-
   // mirrors the server-side formulas (server is the source of truth)
   calc() {
     const v = this.f.getRawValue();
@@ -246,9 +158,11 @@ words(value: number): string {
     return { plot, fee, commercial: plot + fee, balance: fee - +(v.advanceAmount ?? 0) };
   }
 
+  // used by both "Create quotation" and "Update quotation"
   create() {
     if (this.f.invalid || this.saving() || !this.scheduleOk()) return;
     const v = this.f.getRawValue();
+    const editId = this.editingId();
     this.saving.set(true);
     const body = {
       ...v,
@@ -257,31 +171,101 @@ words(value: number): string {
       validUntil: v.validUntil || null,
       paymentSchedule: JSON.stringify(this.schedule())
     };
-    this.api.post<any>('quotations', body).subscribe({
-      next: q => {
-        this.saving.set(false);
+
+    const done = () => {
+      this.saving.set(false);
+      this.error.set('');
+      this.resetForm();
+      this.load();
+    };
+    const fail = (e: any) => {
+      this.saving.set(false);
+      this.error.set(e.error?.message ?? (editId ? 'Could not update the quotation.' : 'Could not create quotation.'));
+    };
+
+    if (editId) {
+      this.api.put(`quotations/${editId}`, body).subscribe({ next: () => done(), error: fail });
+    } else {
+      this.api.post<any>('quotations', body).subscribe({
+        next: q => { done(); this.downloadMou(v.customerId!, q?.id); },
+        error: fail
+      });
+    }
+  }
+
+  // ---------- edit an existing quotation in the same form ----------
+  startEdit(q: any) {
+    this.api.get<any>(`quotations/${q.id}`).subscribe({
+      next: d => {
+        this.editingId.set(d.id);
+        this.editingNo.set(d.quotationNo);
         this.error.set('');
-        this.f.reset(this.defaults);
-        this.customerInfo.set(null);
-        this.plots.set([]); this.plotNote.set('');
-        this.schedule.set(Quotations.DEFAULT_SCHEDULE.map(r => ({ ...r })));
-        this.load();
-        // this.downloadMou(v.customerId!, q?.id);
+
+        // the customer cannot be changed on an existing quotation
+        this.f.controls.customerId.setValue(d.customerId);
+        this.f.controls.customerId.disable();
+        this.customerInfo.set({ ...d.customer, plot: d.plot });
+        this.plots.set(d.plot ? [d.plot] : []);
+        this.plotNote.set('');
+
+        this.f.patchValue({
+          plotId: d.midcPlotRecordId ?? null,
+          areaSqm: d.areaSqm,
+          midcRate: d.midcRate,
+          consultancyRate: d.consultancyRate,
+          advanceAmount: d.advanceAmount,
+          validUntil: d.validUntil ? String(d.validUntil).slice(0, 10) : '',
+          paymentTerms: d.paymentTerms ?? ''
+        });
+
+        let rows = Quotations.DEFAULT_SCHEDULE.map(r => ({ ...r }));
+        if (d.paymentSchedule) {
+          try {
+            const parsed = JSON.parse(d.paymentSchedule).map((r: any) =>
+              ({ milestone: r.Milestone ?? r.milestone, percent: +(r.Percent ?? r.percent) }));
+            if (parsed.length) rows = parsed;
+          } catch { /* keep the default schedule */ }
+        }
+        this.schedule.set(rows);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       },
-      error: e => {
-        this.saving.set(false);
-        this.error.set(e.error?.message ?? 'Could not create quotation.');
-      }
+      error: (e: any) => alert(e.error?.message ?? 'Could not load the quotation.')
     });
   }
 
-  // Indian grouping: 10,00,000
-  inr(v: any) { return '\u20b9' + Math.round(+v || 0).toLocaleString('en-IN'); }
+  cancelEdit() { if (!this.saving()) this.resetForm(); }
 
-  openDetails(q: any) { this.detailsFor.set(q); }
-  closeDetails() { this.detailsFor.set(null); }
-  // advance + payments recorded so far
-  receivedOf(q: any) { return (+q.paid || 0) + (+q.advanceAmount || 0); }
+  private resetForm() {
+    this.editingId.set(null);
+    this.editingNo.set('');
+    this.f.controls.customerId.enable();
+    this.f.reset(this.defaults);
+    this.customerInfo.set(null);
+    this.plots.set([]); this.plotNote.set('');
+    this.schedule.set(Quotations.DEFAULT_SCHEDULE.map(r => ({ ...r })));
+  }
+
+  deleteQuotation(q: any) {
+    if (this.deletingId()) return;
+    if (!confirm(`Are you sure you want to delete quotation "${q.quotationNo}" for ${q.customer}?`)) {
+      return;
+    }
+
+    this.deletingId.set(q.id);
+    this.api.delete(`quotations/${q.id}`).subscribe({
+      next: () => {
+        this.deletingId.set(null);
+        if (this.sendFor()?.id === q.id) this.sendFor.set(null);
+        if (this.payFor()?.id === q.id) this.payFor.set(null);
+        if (this.editingId() === q.id) this.resetForm();
+        this.load();
+      },
+      error: (e: any) => {
+        this.deletingId.set(null);
+        alert(e.error?.message ?? 'Could not delete quotation.');
+      }
+    });
+  }
 
   custOf(q: any) { return this.customers().find(c => c.id === q.customerId); }
 
@@ -301,7 +285,7 @@ words(value: number): string {
     this.api.post<SendResponse>(`customers/${q.customerId}/send-mou`,
       { quotationId: q.id, email: this.viaEmail, sms: this.viaSms, validDays: this.validDays }).subscribe({
       next: r => { this.sending.set(false); this.sendResult.set(r); },
-      error: e => { this.sending.set(false); this.sendError.set(e.error?.message ?? 'Could not send. Please try again.'); }
+      error: (e: any) => { this.sending.set(false); this.sendError.set(e.error?.message ?? 'Could not send. Please try again.'); }
     });
   }
 
@@ -313,24 +297,6 @@ words(value: number): string {
   }
 
   pdf(q: any) { this.openPdf(`quotations/${q.id}/pdf`, `${q.quotationNo}.pdf`, true); }
-
-  openInterest(q: any) {
-  this.il = { turnover: '', investment: '', employees: null, existingAddress: this.custOf(q)?.address ?? '' };
-  this.interestFor.set(q);
-}
-closeInterest() { this.interestFor.set(null); }
-
-downloadInterest() {
-  const q = this.interestFor();
-  if (!q) return;
-  const params: Record<string, any> = {};
-  if (this.il.turnover.trim()) params['turnover'] = this.il.turnover.trim();
-  if (this.il.investment.trim()) params['investment'] = this.il.investment.trim();
-  if (this.il.employees) params['employees'] = this.il.employees;
-  if (this.il.existingAddress.trim()) params['existingAddress'] = this.il.existingAddress.trim();
-  this.openPdf(`quotations/${q.id}/interest-letter`, `Interest_Letter_${q.quotationNo}.pdf`, true, params);
-  this.closeInterest();
-}
 
   // opens the PDF in a new tab; falls back to a download link if the popup is blocked
   private openPdf(path: string, filename: string, fromClick = false, params?: Record<string, any>) {
@@ -353,7 +319,7 @@ downloadInterest() {
         }
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       },
-      error: async e => {
+      error: async (e: any) => {
         tab?.close();
         const msg = e.error instanceof Blob ? await e.error.text() : (e.message ?? 'Unknown error');
         alert('Could not get the PDF: ' + msg.slice(0, 300));
@@ -361,11 +327,59 @@ downloadInterest() {
     });
   }
 
-  pay(q: any) {
-    const amount = +(prompt(`Amount received (outstanding ₹${Math.round(q.outstanding)})`) ?? 0);
-    if (!amount) return;
-    const mode = prompt('Payment mode (Cash / UPI / NEFT / Cheque)', 'UPI') ?? 'UPI';
-    this.api.post(`quotations/${q.id}/payments`, { paymentDate: new Date().toISOString().slice(0, 10), amount, mode, reference: '' })
-      .subscribe({ next: () => this.load(), error: e => alert(e.error?.message ?? 'Could not record payment.') });
+  // ---------- payments pop-up ----------
+  openPay(q: any, mode: 'history' | 'add') {
+    this.payMode.set(mode);
+    this.payFor.set(q);
+    this.payError.set('');
+    this.payForm.reset({ paymentDate: new Date().toISOString().slice(0, 10), amount: null, mode: 'UPI', reference: '' });
+    if (mode === 'history') this.loadHistory(q.id);
+    else this.history.set([]);
+  }
+
+  closePay() { if (!this.paySaving()) this.payFor.set(null); }
+
+  private loadHistory(quotationId: number) {
+    this.historyLoading.set(true);
+    this.api.get<any[]>(`quotations/${quotationId}/payments`).subscribe({
+      next: h => { this.history.set(h); this.historyLoading.set(false); },
+      error: () => {
+        this.history.set([]); this.historyLoading.set(false);
+        this.payError.set('Could not load the payment history.');
+      }
+    });
+  }
+
+  payFull() {
+    const q = this.payFor();
+    if (q) this.payForm.patchValue({ amount: Math.round(q.outstanding * 100) / 100 });
+  }
+
+  savePayment() {
+    const q = this.payFor();
+    if (!q || this.paySaving()) return;
+    if (this.payForm.invalid) { this.payForm.markAllAsTouched(); return; }
+
+    const v = this.payForm.getRawValue();
+    const amount = +(v.amount ?? 0);
+    const outstanding = Math.round(q.outstanding * 100) / 100;
+    if (amount > outstanding) {
+      this.payError.set(`The amount cannot be more than the outstanding ₹${outstanding.toLocaleString('en-IN')}.`);
+      return;
+    }
+
+    this.paySaving.set(true); this.payError.set('');
+    this.api.post(`quotations/${q.id}/payments`,
+      { paymentDate: v.paymentDate, amount, mode: v.mode, reference: v.reference ?? '' }).subscribe({
+      next: () => {
+        this.paySaving.set(false);
+        this.payFor.set(null);               // the payment is saved: close the form
+        this.load();                         // refreshes the amounts in the table
+      },
+      error: (e: any) => {
+        this.paySaving.set(false);
+        this.payError.set(e.error?.message ?? 'Could not record the payment.');
+      }
+    });
   }
 }

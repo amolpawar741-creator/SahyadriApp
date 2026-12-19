@@ -9,3 +9,9 @@
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1050; }
     .send-dialog { position: fixed; z-index: 1055; top: 50%; left: 50%; transform: translate(-50%, -50%);
                    width: min(480px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; }
+.pay-dialog {
+  position: fixed; z-index: 1055; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(680px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto;
+}
+.history-box { max-height: 220px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 6px; }
+.history-box thead th { position: sticky; top: 0; z-index: 1; }
