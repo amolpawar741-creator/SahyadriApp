@@ -1,338 +1,387 @@
 <div class="container-fluid py-3">
-  <h1 class="h3 fw-bold mb-4">{{ 'Quotations & payments' | t }}</h1>
+  <h1 class="h4 mb-3">Quotations &amp; payments</h1>
 
-  <form class="card shadow-sm mb-4" [formGroup]="f" (ngSubmit)="create()">
-    <div class="card-header py-3 fw-semibold">{{ 'New quotation' | t }}</div>
-    <div class="card-body p-4">
-      <div class="row g-3">
-        <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qc">{{ 'Customer' | t }} <span class="text-danger">*</span></label>
-          <select id="qc" class="form-select" formControlName="customerId" (change)="onCustomer()">
-            <option [ngValue]="null" disabled>{{ 'Select customer' | t }}</option>
-            @for (c of customers(); track c.id) { <option [ngValue]="c.id">{{ c.companyName || c.contactPerson }}
-            </option> }
-          </select>
-        </div>
-        @if (customerInfo(); as ci) {
-        <div class="col-12">
-        <div class="alert alert-light border small mb-0">
-          <strong>{{ ci.companyName }}</strong> · {{ ci.contactPerson }} · {{ ci.mobile }}
-          @if (ci.email) { · {{ ci.email }} }
-          @if (ci.plot) { <br>{{ 'Plot' | t }}: {{ ci.plot.location }} · {{ ci.plot.plotNumber }} }
-        </div>
-        </div>
-        }
-        <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qp">{{ 'Plot' | t }}</label>
-          <select id="qp" class="form-select" formControlName="plotId" (change)="fillFromPlot()">
-            <option [ngValue]="null">{{ (f.controls.customerId.value ? 'Select plot' : 'Select customer first') | t }}
-            </option>
-            @for (p of plots(); track p.id) { <option [ngValue]="p.id">{{ plotLabel(p) }}</option> }
-          </select>
-          @if (plotNote()) { <div class="form-text">{{ plotNote() | t }}</div> }
-        </div>
-        <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qa">{{ 'Area (Square Meter)' | t }}</label>
-          <input id="qa" type="number" class="form-control" formControlName="areaSqm">
-        </div>
-        <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qm">{{ 'MIDC Rate Per Square Meter' | t }}</label>
-          <input id="qm" type="number" class="form-control" formControlName="midcRate">
-        </div>
-        <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qcr">{{ 'Consultancy Rate Per Square Meter' | t }}</label>
-          <input id="qcr" type="number" class="form-control" formControlName="consultancyRate">
-        </div>
-        <div class="col-12 col-md-6 col-xl-4" style="display: none;">
-          <label class="form-label" for="qad">{{ 'Advance received (₹)' | t }}</label>
-          <input id="qad" type="number" class="form-control" formControlName="advanceAmount">
-        </div>
-        <div class="col-12 col-md-6 col-xl-4">
-          <label class="form-label" for="qv">{{ 'Valid until' | t }}</label>
-          <input id="qv" type="date" class="form-control" formControlName="validUntil">
-        </div>
-        <div class="col-12 col-xl-8">
-          <label class="form-label" for="qt">{{ 'Payment terms' | t }}</label>
-          <input id="qt" class="form-control" formControlName="paymentTerms"
-            [placeholder]="'e.g. 50% advance, balance on allotment' | t">
-        </div>
-      </div>
+  <!-- New Quotation Form -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <h2 class="h6 mb-3">{{ editingId() ? 'Edit quotation ' + editingNo() : 'New quotation' }}</h2>
 
-      <div class="row g-3 mt-2">
-        <div class="col-6 col-lg-3">
-          <div class="calc-box">
-            <div class="calc-label">{{ 'Industry plot value' | t }}</div>
-            <div class="calc-value">₹{{ calc().plot | number:'1.0-0' }}</div>
-            <div class="small text-muted text-break">({{ words(calc().plot) }})</div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="calc-box">
-            <div class="calc-label">{{ 'Total consultancy fee' | t }}</div>
-            <div class="calc-value">₹{{ calc().fee | number:'1.0-0' }}</div>
-            <div class="small text-muted text-break">({{ words(calc().fee) }})</div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="calc-box">
-            <div class="calc-label">{{ 'Total commercial value' | t }}</div>
-            <div class="calc-value">₹{{ calc().commercial | number:'1.0-0' }}</div>
-            <div class="small text-muted text-break">({{ words(calc().commercial) }})</div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="calc-box calc-balance">
-            <div class="calc-label">{{ 'Consultancy balance' | t }}</div>
-            <div class="calc-value">₹{{ calc().balance | number:'1.0-0' }}</div>
-            <div class="small text-muted text-break">({{ words(calc().balance) }})</div>
-          </div>
-        </div>
-      </div>
+      <form [formGroup]="f" (ngSubmit)="create()">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-medium mb-1">Customer <span class="text-danger">*</span></label>
+            <select class="form-select" formControlName="customerId" (change)="onCustomer()">
+              <option [ngValue]="null">Select customer</option>
+              @for (c of customers(); track c.id) {
+                <option [ngValue]="c.id">{{ c.companyName || c.contactPerson }}</option>
+              }
+            </select>
 
-      <!-- Consultancy fee payment schedule (typed in by the user) -->
-      <div class="mt-4">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="fw-semibold">{{ 'Consultancy fee payment schedule' | t }}</span>
-          <button type="button" class="btn btn-sm btn-outline-primary" (click)="addRow()">{{ 'Add stage' | t }}</button>
+            @if (customerInfo(); as ci) {
+              <div class="alert alert-light border py-2 px-3 small mt-2 mb-0">
+                <strong>{{ ci.companyName }}</strong>
+                · {{ ci.contactPerson }} · {{ ci.mobile }}
+                @if (ci.email) { · {{ ci.email }} }
+                @if (ci.plot) {
+                  <div class="text-muted mt-1">Plot: {{ ci.plot.location }} · {{ ci.plot.plotNumber }}</div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-medium mb-1">Plot</label>
+            <select class="form-select" formControlName="plotId" (change)="fillFromPlot()" [disabled]="!f.controls.customerId.value">
+              <option [ngValue]="null">{{ f.controls.customerId.value ? 'Select plot' : 'Select customer first' }}</option>
+              @for (p of plots(); track p.id) {
+                <option [ngValue]="p.id">{{ p.location }} · {{ p.plotNumber }}</option>
+              }
+            </select>
+            @if (plotNote()) {
+              <div class="text-muted small mt-1">{{ plotNote() }}</div>
+            }
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Area (sq m)</label>
+            <input type="number" class="form-control" formControlName="areaSqm" min="0" step="any" />
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">MIDC rate / sq m</label>
+            <input type="number" class="form-control" formControlName="midcRate" min="0" step="any" />
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Consultancy rate / sq m</label>
+            <input type="number" class="form-control" formControlName="consultancyRate" min="0" step="any" />
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Advance received (₹)</label>
+            <input type="number" class="form-control" formControlName="advanceAmount" min="0" step="any" />
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Valid until</label>
+            <input type="date" class="form-control" formControlName="validUntil" />
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-medium mb-1">Payment terms</label>
+            <input type="text" class="form-control" formControlName="paymentTerms" placeholder="Optional" />
+          </div>
         </div>
+
+        <!-- Summary Boxes -->
+        <div class="row g-3 mt-1">
+          <div class="col-6 col-md-3">
+            <div class="calc-box">
+              <div class="calc-label">MIDC plot value</div>
+              <div class="calc-value">₹{{ calc().plot | number:'1.0-0' }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="calc-box">
+              <div class="calc-label">Total consultancy fee</div>
+              <div class="calc-value">₹{{ calc().fee | number:'1.0-0' }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="calc-box">
+              <div class="calc-label">Total commercial value</div>
+              <div class="calc-value">₹{{ calc().commercial | number:'1.0-0' }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="calc-box calc-balance">
+              <div class="calc-label">Consultancy balance</div>
+              <div class="calc-value">₹{{ calc().balance | number:'1.0-0' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Consultancy Fee Payment Schedule -->
+        <div class="d-flex align-items-center justify-content-between mt-4 mb-2">
+          <h3 class="h6 mb-0">Consultancy fee payment schedule</h3>
+          <button type="button" class="btn btn-outline-primary btn-sm" (click)="addRow()">Add stage</button>
+        </div>
+
         <div class="table-responsive">
-          <table class="table table-bordered align-middle mb-0">
+          <table class="table table-sm align-middle mb-2">
             <thead class="table-light">
               <tr>
-                <th class="stage">{{ 'Stage' | t }}</th>
-                <th>{{ 'Milestone' | t }}</th>
+                <th class="stage">Stage</th>
+                <th>Milestone</th>
                 <th class="pct">%</th>
-                <th class="text-end amt">{{ 'Amount (₹)' | t }}</th>
-                <th></th>
+                <th class="amt text-end">Amount (₹)</th>
+                <th style="width: 40px;"></th>
               </tr>
             </thead>
             <tbody>
               @for (r of schedule(); track $index; let i = $index) {
-              <tr>
-                <td>{{ i + 1 }}</td>
-                <td><input class="form-control form-control-sm" [ngModel]="r.milestone"
-                    (ngModelChange)="setRow(i, 'milestone', $event)" [ngModelOptions]="{standalone: true}"
-                    [attr.aria-label]="'Milestone' | t"></td>
-                <td><input type="number" min="0" max="100" step="any" class="form-control form-control-sm"
-                    [ngModel]="r.percent" (ngModelChange)="setRow(i, 'percent', $event)"
-                    [ngModelOptions]="{standalone: true}" [attr.aria-label]="'Percent' | t"></td>
-                <td class="text-end">{{ calc().fee * (r.percent || 0) / 100 | number:'1.0-2' }}</td>
-                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger"
-                    (click)="removeRow(i)" [attr.aria-label]="'Remove stage' | t">×</button></td>
-              </tr>
+                <tr>
+                  <td class="text-muted fw-semibold">{{ i + 1 }}</td>
+                  <td>
+                    <input type="text" class="form-control form-control-sm" [ngModel]="r.milestone"
+                           [ngModelOptions]="{ standalone: true }" (ngModelChange)="setRow(i, 'milestone', $event)" />
+                  </td>
+                  <td>
+                    <input type="number" class="form-control form-control-sm" min="0" max="100" step="any"
+                           [ngModel]="r.percent" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setRow(i, 'percent', $event)" />
+                  </td>
+                  <td class="text-end">{{ calc().fee * (r.percent || 0) / 100 | number:'1.0-2' }}</td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-secondary border-0" (click)="removeRow(i)"
+                            [disabled]="schedule().length <= 1" aria-label="Remove stage">×</button>
+                  </td>
+                </tr>
               }
             </tbody>
-            <tfoot>
-              <tr class="fw-semibold">
-                <td></td>
-                <td>{{ 'Total' | t }}</td>
-                <td [class.text-danger]="!scheduleOk()">{{ scheduleTotal() | number:'1.0-2' }}%</td>
+            <tfoot class="table-light fw-semibold">
+              <tr>
+                <td colspan="2">Total</td>
+                <td [class.text-danger]="scheduleTotal() !== 100">{{ scheduleTotal() | number:'1.0-2' }}%</td>
                 <td class="text-end">{{ calc().fee * scheduleTotal() / 100 | number:'1.0-2' }}</td>
                 <td></td>
               </tr>
             </tfoot>
           </table>
         </div>
-        @if (!scheduleOk()) { <div class="text-danger small mt-1">{{ 'The stages must add up to 100%.' | t }}</div> }
-      </div>
 
-      @if (error()) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ error() | t }}</div> }
+        @if (!scheduleOk()) {
+          <div class="text-danger small mb-2">The stages must add up to 100%.</div>
+        }
 
-      <button class="btn btn-primary px-4 mt-4" [disabled]="f.invalid || saving() || !scheduleOk()">
-        @if (saving()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'Creating…' | t }} }
-        @else { {{ 'Create quotation' | t }} }
-      </button>
+        @if (error()) {
+          <div class="alert alert-danger py-2 small mt-2">{{ error() }}</div>
+        }
+
+        <div class="mt-3">
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || f.invalid || !scheduleOk()">
+            @if (saving()) { Saving… } @else { {{ editingId() ? 'Update quotation' : 'Create quotation' }} }
+          </button>
+          @if (editingId()) {
+            <button type="button" class="btn btn-outline-secondary ms-2" [disabled]="saving()" (click)="cancelEdit()">Cancel edit</button>
+          }
+        </div>
+      </form>
     </div>
-  </form>
+  </div>
 
-  <div class="card shadow-sm">
-    <div class="card-header py-3 fw-semibold">{{ 'Quotations' | t }}</div>
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0" style="table-layout: fixed; min-width: 1050px;">
-<colgroup>
-  <col style="width: 8%"><col style="width: 8%"><col style="width: 15%"><col style="width: 10%">
-  <col style="width: 14%"><col style="width: 10%"><col style="width: 8%"><col style="width: 27%">
-</colgroup>
-        <thead>
-          <tr>
-            <th class="ps-3">{{ 'No.' | t }}</th>
-            <th>{{ 'Date' | t }}</th>
-            <th>{{ 'Customer' | t }}</th>
-            <th class="text-end">{{ 'Total' | t }}</th>
-            <th class="text-end">{{ 'Payment details' | t }}</th>
-            <th class="text-end">{{ 'Outstanding' | t }}</th>
-            <th class="text-center">{{ 'Status' | t }}</th>
-            <th class="ps-4">{{ 'Actions' | t }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (q of rows(); track q.id) {
-          <tr>
-            <td class="fw-medium ps-3">{{ q.quotationNo }}</td>
-            <td class="text-nowrap">{{ q.quotationDate.slice(0,10) }}</td>
-            <td class="text-truncate" [title]="q.customer">{{ q.customer }}</td>
-            <td class="text-end text-nowrap">{{ inr(q.grandTotal) }}</td>
-            <td class="text-end text-nowrap">
-              @if (q.payments?.length || q.advanceAmount > 0) {
-              <button type="button" class="btn btn-link p-0 fw-bold text-dark text-decoration-underline"
-                (click)="openDetails(q)">{{ inr(receivedOf(q)) }}</button>
-              <div class="small text-muted">{{ q.payments?.length || 0 }} {{ (q.payments?.length === 1 ? 'payment' : 'payments') | t }}</div>
-              } @else { <span class="text-muted">{{ 'No payments' | t }}</span> }
-            </td>
-            <td class="text-end fw-semibold text-nowrap">{{ inr(q.outstanding) }}</td>
-            <td class="text-center">
-              <span class="badge rounded-pill" [class.text-bg-success]="q.paymentStatus==='Paid'"
-                [class.text-bg-warning]="q.paymentStatus==='Partial'"
-                [class.text-bg-danger]="q.paymentStatus==='Unpaid'">{{ q.paymentStatus | t }}</span>
-            </td>
-            <td class="ps-4">
-              <!-- fixed button slots: Quotation and MOU line up in every row -->
-              <div class="d-flex gap-1 text-nowrap">
-                <button class="btn btn-sm btn-outline-secondary" (click)="pdf(q)">{{ 'Quotation' | t }}</button>
-                <button class="btn btn-sm btn-outline-secondary"
-                  (click)="downloadMou(q.customerId, q.id, true)">{{ 'MOU' | t }}</button>
-                  <button class="btn btn-sm btn-outline-secondary" (click)="openInterest(q)">{{ 'Interest Letter' | t }}</button>
-                @if (q.outstanding > 0) { <button class="btn btn-sm btn-outline-primary" (click)="pay(q)">{{ 'Add payment' | t }}</button> }
+  <!-- Quotations Table -->
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <h2 class="h6 mb-3">Quotations</h2>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>No.</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Total</th>
+              <th>Received</th>
+              <th class="text-nowrap">Outstanding</th>
+              <th class="text-nowrap">Status</th>
+              <th class="text-nowrap">PDF</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (q of rows(); track q.id) {
+              <tr [class.table-active]="editingId() === q.id">
+                <td class="fw-medium">{{ q.quotationNo }}</td>
+                <td class="text-muted small">{{ q.quotationDate.slice(0, 10) }}</td>
+                <td>{{ q.customer }}</td>
+                <td>₹{{ q.grandTotal | number:'1.0-0' }}</td>
+                <td>₹{{ q.paid + q.advanceAmount | number:'1.0-0' }}</td>
+                <td>
+                  <button type="button" class="btn btn-link p-0 fw-semibold" title="View payment history" (click)="openPay(q, 'history')">
+                    ₹{{ q.outstanding | number:'1.0-0' }}
+                  </button>
+                </td>
+                <td>
+                  <span class="badge"
+                    [class.bg-success-subtle]="q.paymentStatus === 'Paid'"
+                    [class.text-success-emphasis]="q.paymentStatus === 'Paid'"
+                    [class.bg-warning-subtle]="q.paymentStatus === 'Partial'"
+                    [class.text-warning-emphasis]="q.paymentStatus === 'Partial'"
+                    [class.bg-secondary-subtle]="q.paymentStatus === 'Unpaid'"
+                    [class.text-secondary-emphasis]="q.paymentStatus === 'Unpaid'">
+                    {{ q.paymentStatus }}
+                  </span>
+                </td>
+                <td class="text-nowrap">
+                  <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-primary" (click)="pdf(q)">Quotation</button>
+                    <button type="button" class="btn btn-outline-secondary" (click)="downloadMou(q.customerId, q.id, true)">MOU</button>
+                    <button type="button" class="btn btn-outline-secondary" (click)="openSend(q)">Send</button>
+                  </div>
+                </td>
+                <td class="text-end text-nowrap">
+                  <div class="btn-group btn-group-sm">
+                    @if (q.outstanding > 0) {
+                      <button type="button" class="btn btn-outline-success" (click)="openPay(q, 'add')">Add payment</button>
+                    }
+                    <button type="button" class="btn btn-outline-primary" [disabled]="saving()" (click)="startEdit(q)">Edit</button>
+                    <button type="button" class="btn btn-outline-danger" [disabled]="deletingId() === q.id" (click)="deleteQuotation(q)">
+                      {{ deletingId() === q.id ? 'Deleting...' : 'Delete' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="text-center text-muted py-4">No quotations yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payments pop-up: history + add payment -->
+  @if (payFor(); as q) {
+    <div class="overlay" (click)="closePay()"></div>
+    <div class="pay-dialog card shadow border-0" role="dialog" aria-modal="true" aria-label="Payments">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <h3 class="h6 mb-0">{{ payMode() === 'history' ? 'Payment history' : 'Add payment' }} · {{ q.quotationNo }}</h3>
+            <div class="text-muted small">{{ q.customer }}</div>
+          </div>
+          <button type="button" class="btn-close" aria-label="Close" [disabled]="paySaving()" (click)="closePay()"></button>
+        </div>
+
+        @if (payMode() === 'history') {
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md-3"><div class="calc-box"><div class="calc-label">Total</div><div class="calc-value">₹{{ q.grandTotal | number:'1.0-0' }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="calc-box"><div class="calc-label">Advance</div><div class="calc-value">₹{{ q.advanceAmount | number:'1.0-0' }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="calc-box"><div class="calc-label">Paid</div><div class="calc-value">₹{{ q.paid | number:'1.0-0' }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="calc-box calc-balance"><div class="calc-label">Outstanding</div><div class="calc-value">₹{{ q.outstanding | number:'1.0-0' }}</div></div></div>
+          </div>
+        }
+
+        @if (payMode() === 'history') {
+          <!-- opened from the Outstanding amount: history only -->
+          <div class="table-responsive history-box mb-3">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light">
+                <tr><th>#</th><th>Date</th><th class="text-end">Amount (₹)</th><th>Mode</th><th>Reference</th></tr>
+              </thead>
+              <tbody>
+                @for (h of history(); track h.id; let i = $index) {
+                  <tr>
+                    <td class="text-muted">{{ history().length - i }}</td>
+                    <td>{{ h.paymentDate.slice(0, 10) }}</td>
+                    <td class="text-end fw-medium">{{ h.amount | number:'1.0-2' }}</td>
+                    <td>{{ h.mode }}</td>
+                    <td class="text-break">{{ h.reference || '—' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="text-center text-muted py-3">
+                      {{ historyLoading() ? 'Loading…' : 'No payments recorded yet.' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (payError()) { <div class="alert alert-danger py-2 small mb-2" role="alert">{{ payError() }}</div> }
+          <div class="text-end"><button type="button" class="btn btn-outline-secondary btn-sm" (click)="closePay()">Close</button></div>
+        } @else {
+          <!-- opened from "Add payment": the form only -->
+          <form [formGroup]="payForm" (ngSubmit)="savePayment()">
+            <div class="row g-2">
+              <div class="col-6 col-md-3">
+                <label class="form-label small mb-1" for="pdate">Date</label>
+                <input id="pdate" type="date" class="form-control form-control-sm" formControlName="paymentDate" />
               </div>
-            </td>
-          </tr>
-          } @empty {
-          <tr>
-            <td colspan="8" class="text-center text-muted py-4">{{ 'No quotations yet.' | t }}</td>
-          </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small mb-1" for="pamt">Amount (₹)</label>
+                <input id="pamt" type="number" min="0" step="any" class="form-control form-control-sm" formControlName="amount"
+                       [class.is-invalid]="payForm.controls.amount.invalid && payForm.controls.amount.touched" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small mb-1" for="pmode">Mode</label>
+                <select id="pmode" class="form-select form-select-sm" formControlName="mode">
+                  @for (m of modes; track m) { <option [value]="m">{{ m }}</option> }
+                </select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small mb-1" for="pref">Reference</label>
+                <input id="pref" type="text" class="form-control form-control-sm" formControlName="reference" placeholder="Optional" />
+              </div>
+            </div>
 
-@if (detailsFor(); as d) {
-<div class="overlay" (click)="closeDetails()"></div>
-<div class="send-dialog card shadow" role="dialog" aria-modal="true" aria-label="Payment details">
-  <div class="card-header py-3 d-flex justify-content-between align-items-center bg-dark text-white">
-    <span class="fw-semibold">{{ 'Payments' | t }} · {{ d.quotationNo }} · {{ d.customer }}</span>
-    <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="closeDetails()"></button>
-  </div>
-  <div class="card-body">
-    <div class="table-responsive">
-      <table class="table table-sm table-bordered align-middle mb-3">
-        <thead class="table-dark">
-          <tr><th>#</th><th>{{ 'Date' | t }}</th><th>{{ 'Mode' | t }}</th><th>{{ 'Reference' | t }}</th><th class="text-end">{{ 'Amount (₹)' | t }}</th></tr>
-        </thead>
-        <tbody>
-          @if (d.advanceAmount > 0) {
-          <tr>
-            <td>—</td><td>{{ d.quotationDate.slice(0,10) }}</td><td>{{ 'Advance' | t }}</td><td>—</td>
-            <td class="text-end fw-semibold">{{ d.advanceAmount | number:'1.0-2' }}</td>
-          </tr>
-          }
-          @for (p of d.payments; track p.id; let i = $index) {
-          <tr>
-            <td>{{ i + 1 }}</td>
-            <td>{{ p.paymentDate.slice(0,10) }}</td>
-            <td>{{ p.mode }}</td>
-            <td>{{ p.reference || '—' }}</td>
-            <td class="text-end fw-semibold">{{ p.amount | number:'1.0-2' }}</td>
-          </tr>
-          }
-        </tbody>
-        <tfoot>
-          <tr class="fw-bold">
-            <td colspan="4" class="text-end">{{ 'Total received' | t }}</td>
-            <td class="text-end">{{ receivedOf(d) | number:'1.0-2' }}</td>
-          </tr>
-          <tr>
-            <td colspan="4" class="text-end">{{ 'Outstanding' | t }}</td>
-            <td class="text-end">{{ d.outstanding | number:'1.0-2' }}</td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-    <div class="d-flex gap-2">
-      @if (d.outstanding > 0) { <button class="btn btn-primary" (click)="closeDetails(); pay(d)">{{ 'Add payment' | t }}</button> }
-      <button class="btn btn-outline-secondary" (click)="closeDetails()">{{ 'Close' | t }}</button>
-    </div>
-  </div>
-</div>
-}
+            @if (payError()) { <div class="alert alert-danger py-2 small mt-2 mb-0" role="alert">{{ payError() }}</div> }
 
-@if (sendFor(); as q) {
-<div class="overlay" (click)="closeSend()"></div>
-<div class="send-dialog card shadow" role="dialog" aria-modal="true" aria-label="Send MOU">
-  <div class="card-header py-3 d-flex justify-content-between align-items-center">
-    <span class="fw-semibold">Send MOU to {{ q.customer }}</span>
-    <button type="button" class="btn-close" aria-label="Close" (click)="closeSend()"></button>
-  </div>
-  <div class="card-body">
-    <p class="text-muted small mb-3">The customer gets a link to download the MOU PDF (valid for {{ validDays }} days).
-    </p>
-    <div class="form-check mb-2">
-      <input id="sm-email" class="form-check-input" type="checkbox" [(ngModel)]="viaEmail" [disabled]="sending()">
-      <label class="form-check-label" for="sm-email">Email <span class="text-muted">· {{ custOf(q)?.email || 'no email
-          on file' }}</span></label>
-    </div>
-    <div class="form-check mb-3">
-      <input id="sm-sms" class="form-check-input" type="checkbox" [(ngModel)]="viaSms" [disabled]="sending()">
-      <label class="form-check-label" for="sm-sms">SMS <span class="text-muted">· {{ custOf(q)?.mobile || 'no mobile on
-          file' }}</span></label>
-    </div>
-    @if (sendResult(); as r) {
-    <div class="mb-2">
-      @if (r.email) {
-      <div class="alert py-2 mb-2" [class.alert-success]="r.email.sent" [class.alert-danger]="!r.email.sent"
-        role="alert">
-        Email: {{ r.email.sent ? 'sent' : 'failed - ' + (r.email.error || 'unknown error') }}
+            <div class="d-flex justify-content-between mt-3">
+              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="payFull()" [disabled]="paySaving()">Pay full outstanding</button>
+              <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success btn-sm" [disabled]="paySaving()">
+                  @if (paySaving()) { Saving… } @else { Save payment }
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="paySaving()" (click)="closePay()">Close</button>
+              </div>
+            </div>
+          </form>
+        }
       </div>
-      }
-      @if (r.sms) {
-      <div class="alert py-2 mb-2" [class.alert-success]="r.sms.sent" [class.alert-danger]="!r.sms.sent" role="alert">
-        SMS: {{ r.sms.sent ? 'sent' : 'failed - ' + (r.sms.error || 'unknown error') }}
+    </div>
+  }
+
+  <!-- Send MOU Dialog -->
+  @if (sendFor(); as q) {
+    <div class="overlay" (click)="closeSend()"></div>
+    <div class="send-dialog card shadow border-0">
+      <div class="card-body">
+        <h3 class="h6 mb-1">Send MOU to {{ q.customer }}</h3>
+        <p class="text-muted small mb-3">
+          The customer gets a link to download the MOU PDF (valid for {{ validDays }} days).
+        </p>
+
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="viaEmail" [(ngModel)]="viaEmail" />
+          <label class="form-check-label small" for="viaEmail">
+            Email · <span class="text-muted">{{ custOf(q)?.email || 'no email on file' }}</span>
+          </label>
+        </div>
+
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="viaSms" [(ngModel)]="viaSms" />
+          <label class="form-check-label small" for="viaSms">
+            SMS · <span class="text-muted">{{ custOf(q)?.mobile || 'no mobile on file' }}</span>
+          </label>
+        </div>
+
+        @if (sendResult(); as r) {
+          <div class="alert alert-light border small py-2 px-3 mb-3">
+            @if (r.email) {
+              <div>Email: {{ r.email.sent ? 'sent' : 'failed - ' + (r.email.error || 'unknown error') }}</div>
+            }
+            @if (r.sms) {
+              <div>SMS: {{ r.sms.sent ? 'sent' : 'failed - ' + (r.sms.error || 'unknown error') }}</div>
+            }
+            <div class="text-break mt-1">Link: <a [href]="r.link" target="_blank">{{ r.link }}</a></div>
+          </div>
+        }
+
+        @if (sendError()) {
+          <div class="alert alert-danger py-2 small mb-3">{{ sendError() }}</div>
+        }
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="sending() || (!viaEmail && !viaSms)" (click)="send(q)">
+            @if (sending()) { Sending… } @else { {{ sendResult() ? 'Send again' : 'Send' }} }
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="sending()" (click)="closeSend()">Close</button>
+        </div>
       </div>
-      }
-      <div class="small text-muted text-break">Link: {{ r.link }}</div>
     </div>
-    }
-    @if (sendError()) { <div class="alert alert-danger py-2" role="alert">{{ sendError() }}</div> }
-    <div class="d-flex gap-2 mt-3">
-      <button class="btn btn-success px-4" [disabled]="sending() || (!viaEmail && !viaSms)" (click)="send(q)">
-        @if (sending()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Sending… }
-        @else { {{ sendResult() ? 'Send again' : 'Send' }} }
-      </button>
-      <button class="btn btn-outline-secondary" (click)="closeSend()">{{ 'Close' | t }}</button>
-    </div>
-  </div>
+  }
 </div>
-}
-@if (interestFor(); as iq) {
-<div class="overlay" (click)="closeInterest()"></div>
-<div class="send-dialog card shadow" role="dialog" aria-modal="true" aria-label="Interest letter">
-  <div class="card-header py-3 d-flex justify-content-between align-items-center">
-    <span class="fw-semibold">{{ 'Interest Letter' | t }} · {{ iq.customer }}</span>
-    <button type="button" class="btn-close" aria-label="Close" (click)="closeInterest()"></button>
-  </div>
-  <div class="card-body">
-    <p class="text-muted small">{{ 'Plot, area and company details come from the quotation. Blank fields print as a line to fill by hand.' | t }}</p>
-    <div class="mb-2">
-      <label class="form-label" for="il-t">{{ 'Annual turnover' | t }}</label>
-      <input id="il-t" class="form-control" [(ngModel)]="il.turnover" placeholder="e.g. 25 Cr.">
-    </div>
-    <div class="mb-2">
-      <label class="form-label" for="il-i">{{ 'Total proposed investment (₹)' | t }}</label>
-      <input id="il-i" class="form-control" [(ngModel)]="il.investment" placeholder="e.g. 25 Cr.">
-    </div>
-    <div class="mb-2">
-      <label class="form-label" for="il-e">{{ 'Projected employment (persons)' | t }}</label>
-      <input id="il-e" type="number" min="0" class="form-control" [(ngModel)]="il.employees">
-    </div>
-    <div class="mb-3">
-      <label class="form-label" for="il-a">{{ 'Existing facility address' | t }}</label>
-      <input id="il-a" class="form-control" [(ngModel)]="il.existingAddress">
-    </div>
-    <div class="d-flex gap-2">
-      <button class="btn btn-primary px-4" (click)="downloadInterest()">{{ 'Generate PDF' | t }}</button>
-      <button class="btn btn-outline-secondary" (click)="closeInterest()">{{ 'Close' | t }}</button>
-    </div>
-  </div>
-</div>
-}
