@@ -52,6 +52,7 @@ export class Customers implements OnInit {
   data = signal<Paged<any> | null>(null);
   agents = signal<Agent[]>([]);
   loading = signal(false);
+  deletingId = signal<number | null>(null);
   error = signal<string | null>(null);
 
   ngOnInit() {
@@ -116,6 +117,25 @@ export class Customers implements OnInit {
     this.load(1);
   }
 
+  deleteCustomer(c: any) {
+  if (this.deletingId()) return;
+  if (!confirm(`Delete customer "${c.companyName}" (${c.customerCode})? It will be removed from the list.`)) return;
+
+  this.deletingId.set(c.id);
+  this.api.delete(`customers/${c.id}`).subscribe({
+    next: () => {
+      this.deletingId.set(null);
+      const d = this.data();
+      // if that was the last row of the page, go back one page
+      const page = d && d.items.length === 1 && d.page > 1 ? d.page - 1 : (d?.page ?? 1);
+      this.load(page);
+    },
+    error: e => {
+      this.deletingId.set(null);
+      this.error.set(e?.error?.message ?? 'Could not delete the customer.');
+    },
+  });
+}
   export() {
     this.api.download('customers/export', 'customers.xlsx', this.buildParams());
   }

@@ -1,4 +1,4 @@
- :host { display: block; }
+:host { display: block; }
     .shell { min-height: 100vh; }
 
     /* Sidebar (yellow) */
@@ -17,10 +17,17 @@
                   color: #7a5a10; padding: 0 12px 8px; }
     .menu-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 4px;
                  border-radius: 8px; color: #3d3110; text-decoration: none; font-size: 14px; font-weight: 500;
-                 transition: background .15s, color .15s; }
+                 border-left: 4px solid transparent;           /* keeps the text from shifting when active */
+                 transition: background .15s, color .15s, border-color .15s; }
     .menu-item i { font-size: 17px; width: 20px; text-align: center; }
     .menu-item:hover { background: rgba(255, 255, 255, .35); color: #2b2412; }
-    .menu-item.on { background: #2b2412; color: #f7c443; box-shadow: 0 4px 12px rgba(43, 36, 18, .3); }
+
+    /* Active item: white box with a blue edge and blue text, like the dashboard cards */
+    .menu-item.on { background: #fff; color: #0d6efd; font-weight: 600; border-left-color: #0d6efd;
+                    box-shadow: 0 2px 10px rgba(138, 90, 0, .2); }
+    .menu-item.on:hover { background: #fff; color: #0b5ed7; }
+    .menu-item:focus-visible { outline: 2px solid #0d6efd; outline-offset: 2px; }
+
     .sidebar-foot { padding: 14px 20px; font-size: 12px; color: #7a5a10;
                     border-top: 1px solid rgba(61, 49, 16, .15); }
 

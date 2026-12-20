@@ -22,7 +22,7 @@
         </div>
         @if (agents().length) {
         <div class="col-6 col-md-3 col-xl-2">
-          <label class="form-label" for="agent">{{ 'Agent' | t }}</label>
+          <label class="form-label" for="agent">{{ 'RO' | t }}</label>
           <select id="agent" class="form-select" [ngModel]="agentId" (ngModelChange)="onAgentChange($event)">
             <option [ngValue]="null">{{ 'All' | t }}</option>
             @for (a of agents(); track a.id) {
@@ -57,7 +57,7 @@
             <th>{{ 'Agent' | t }}</th>
             <th>{{ 'Stage' | t }}</th>
             <th>{{ 'Next follow-up' | t }}</th>
-            <th></th>
+            <th>{{ 'Action' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -69,20 +69,25 @@
             <td>{{ c.mobile }}</td>
             <td>{{ c.agentName ?? '—' }}</td>
             <td>
-              <span class="badge rounded-pill stage-badge"
-                [style.background-color]="stageStyle(c).bg" [style.color]="stageStyle(c).fg">
+              <span class="badge rounded-pill stage-badge" [style.background-color]="stageStyle(c).bg"
+                [style.color]="stageStyle(c).fg">
                 {{ (c.isLost ? 'Lost' : label(c.stage)) | t }}
               </span>
             </td>
-            <td>{{ c.nextFollowUpDate ? (c.nextFollowUpDate | date:'dd MMM yyyy') : '—' }}</td>
-            <td class="text-end">
-              <a class="btn btn-sm btn-outline-primary" [routerLink]="['/customers', c.id]">{{ 'Open' | t }}</a>
+            <td>{{ c.nextFollowUpDate ? (c.nextFollowUpDate | date:'dd MMM yyyy') : '—' }}</td>           
+            <td class="t-nowrap">
+              <a class="btn btn-sm btn-outline-primary me-1" [routerLink]="['/customers', c.id]">{{ 'Open' | t }}</a>
+              <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="deletingId() === c.id"
+                (click)="deleteCustomer(c)">
+                {{ (deletingId() === c.id ? 'Deleting…' : 'Delete') | t }}
+              </button>
             </td>
           </tr>
           } @empty {
           <tr>
             <td colspan="8" class="text-center text-muted py-4">
-              @if (loading()) { {{ 'Loading…' | t }} } @else { {{ 'No customers match. Add a customer or clear the filters.' | t }} }
+              @if (loading()) { {{ 'Loading…' | t }} } @else { {{ 'No customers match. Add a customer or clear the
+              filters.' | t }} }
             </td>
           </tr>
           }
@@ -94,8 +99,8 @@
     <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
       <span class="text-muted">{{ d.total }} {{ 'customers' | t }}</span>
       <div class="btn-group">
-        <button class="btn btn-outline-secondary btn-sm" [disabled]="d.page<=1"
-          (click)="load(d.page-1)">{{ 'Previous' | t }}</button>
+        <button class="btn btn-outline-secondary btn-sm" [disabled]="d.page<=1" (click)="load(d.page-1)">{{ 'Previous' |
+          t }}</button>
         <button class="btn btn-outline-secondary btn-sm" [disabled]="d.page*d.pageSize>=d.total"
           (click)="load(d.page+1)">{{ 'Next' | t }}</button>
       </div>
