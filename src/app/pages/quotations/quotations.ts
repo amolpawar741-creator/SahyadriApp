@@ -45,6 +45,17 @@ export class Quotations implements OnInit {
   editingId = signal<number | null>(null);   // set while an existing quotation is being edited
   editingNo = signal('');
 
+  // Only one active quotation is allowed per customer.
+  // True when a customer is selected, we are creating (not editing), and that customer already has a quotation.
+  // (rows() holds only the selected customer's quotations while a customer is selected.)
+  get blockedByExisting(): boolean {
+    return !this.editingId() && !!this.f.controls.customerId.value && this.rows().length > 0;
+  }
+
+  get existingQuotation(): any | null {
+    return this.blockedByExisting ? this.rows()[0] : null;
+  }
+
   sendFor = signal<any | null>(null);
   sending = signal(false);
   sendResult = signal<SendResponse | null>(null);
@@ -161,6 +172,13 @@ export class Quotations implements OnInit {
   // used by both "Create quotation" and "Update quotation"
   create() {
     if (this.f.invalid || this.saving() || !this.scheduleOk()) return;
+
+    // one quotation per customer: the existing one has to be edited instead
+    if (this.blockedByExisting) {
+      this.error.set('This customer already has a quotation. Please edit it instead.');
+      return;
+    }
+
     const v = this.f.getRawValue();
     const editId = this.editingId();
     this.saving.set(true);
@@ -181,6 +199,8 @@ export class Quotations implements OnInit {
     const fail = (e: any) => {
       this.saving.set(false);
       this.error.set(e.error?.message ?? (editId ? 'Could not update the quotation.' : 'Could not create quotation.'));
+      // a 409 means the customer already has a quotation (e.g. created in another tab): refresh so the notice shows
+      if (e.status === 409) this.load();
     };
 
     if (editId) {
@@ -258,7 +278,7 @@ export class Quotations implements OnInit {
         if (this.sendFor()?.id === q.id) this.sendFor.set(null);
         if (this.payFor()?.id === q.id) this.payFor.set(null);
         if (this.editingId() === q.id) this.resetForm();
-        this.load();
+        this.load();   // reloads the list; if this customer is selected, the "already has a quotation" notice clears
       },
       error: (e: any) => {
         this.deletingId.set(null);
