@@ -1,17 +1,111 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Api } from '../../core/service/api';
-
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CurrencyPipe],
+  imports: [CurrencyPipe, DatePipe, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
 export class Dashboard implements OnInit {
- private api = inject(Api); d = signal<any>(null);
-  ngOnInit() { this.api.get('dashboard').subscribe(r => this.d.set(r)); }
+  private api = inject(Api);
+  d = signal<any>(null);
+
+  // ---- agent activity (what every RO did with customers) ----
+  readonly periods = [
+    { k: 'today', l: 'Today' }, { k: '7', l: 'Last 7 days' }, { k: '30', l: 'Last 30 days' }, { k: 'month', l: 'This month' }
+  ];
+  period = signal<string>('month');
+  summary = signal<any | null>(null);
+  summaryError = signal('');
+  openAgent = signal<number | null>(null);      // the agent whose recent activity is expanded
+  feed = signal<any[]>([]);
+  feedLoading = signal(false);
+
+  ngOnInit() {
+    this.api.get('dashboard').subscribe(r => this.d.set(r));
+    this.loadSummary();
+  }
+
+  // ---------- agent activity ----------
+  setPeriod(k: string) {
+    if (this.period() === k) return;
+    this.period.set(k);
+    this.openAgent.set(null);
+    this.feed.set([]);
+    this.loadSummary();
+  }
+
+  private range() {
+    const fmt = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    const t = new Date();
+    const back = (n: number) => { const x = new Date(); x.setDate(x.getDate() - n); return x; };
+    switch (this.period()) {
+      case 'today': return { from: fmt(t), to: fmt(t) };
+      case '7': return { from: fmt(back(6)), to: fmt(t) };
+      case '30': return { from: fmt(back(29)), to: fmt(t) };
+      default: return { from: fmt(new Date(t.getFullYear(), t.getMonth(), 1)), to: fmt(t) };
+    }
+  }
+
+  loadSummary() {
+    const period = this.period();
+    this.summaryError.set('');
+    this.api.get<any>('customer-followups/agents-summary', this.range()).subscribe({
+      next: r => { if (this.period() === period) this.summary.set(r); },
+      error: e => this.summaryError.set(e.error?.message ?? 'Could not load the agent activity.')
+    });
+  }
+
+  sumOf(agentId: number) {
+    return this.summary()?.agents.find((x: any) => x.agentId === agentId) ?? null;
+  }
+
+  toggleAgent(agentId: number) {
+    if (this.openAgent() === agentId) { this.openAgent.set(null); return; }
+    this.openAgent.set(agentId);
+    this.feed.set([]);
+    this.feedLoading.set(true);
+    this.api.get<any>('customer-followups', { agentId, pageSize: 10, ...this.range() }).subscribe({
+      next: r => { if (this.openAgent() === agentId) { this.feed.set(r.items); this.feedLoading.set(false); } },
+      error: () => { this.feed.set([]); this.feedLoading.set(false); }
+    });
+  }
+
+  // an RO with no follow-up for 3 days (or never) is flagged
+  isIdle(s: any) {
+    if (!s?.lastActivityAt) return true;
+    return this.daysAgo(s.lastActivityAt) >= 3;
+  }
+
+  daysAgo(v: string) {
+    const a = new Date(v), b = new Date();
+    return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime() -
+                       new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime()) / 86400000);
+  }
+
+  ago(v?: string | null) {
+    if (!v) return '';
+    const n = this.daysAgo(v);
+    return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+  }
+
+  label(name?: string | null) { return (name ?? '').replace(/([a-z])([A-Z])/g, '$1 $2'); }
+
+  icon(type?: string | null) {
+    switch (type) {
+      case 'Call': return 'bi-telephone';
+      case 'WhatsApp': return 'bi-whatsapp';
+      case 'Meeting': return 'bi-people';
+      case 'Email': return 'bi-envelope';
+      case 'SiteVisit': return 'bi-geo-alt';
+      default: return 'bi-chat-dots';
+    }
+  }
+
+  // ---------- existing dashboard helpers ----------
   pct = (v: number, max: number) => max ? Math.round(v * 100 / max) : 0;
   maxAgent = (d: any) => Math.max(1, ...d.agents.map((a: any) => a.totalEnquiries));
   maxTrend = (d: any) => Math.max(1, ...d.enquiryTrend.map((a: any) => a.value));
