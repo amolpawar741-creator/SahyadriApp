@@ -17,8 +17,9 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'home' },
       { path: 'home',    loadComponent: () => import('./public layout/home/home').then(m => m.Home) },
       { path: 'about',   loadComponent: () => import('./public layout/about/about').then(m => m.About) },
+      { path: 'midc-rates', loadComponent: () => import('./public layout/midc-rates/midc-rates').then(m => m.MidcRates) },
       { path: 'careers', loadComponent: () => import('./public layout/careers/careers').then(m => m.Careers) },
-      { path: 'contact', loadComponent: () => import('./public layout/contact/contact').then(m => m.Contact) },
+      { path: 'contact', loadComponent: () => import('./public layout/contact/contact').then(m => m.Contact) },  
       { path: 'login',   loadComponent: () => import('./pages/login/login').then(m => m.Login) },
     ]
   },

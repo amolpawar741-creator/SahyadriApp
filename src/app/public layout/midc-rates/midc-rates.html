@@ -1,0 +1,126 @@
+<!-- Hero Banner (navy + MIDC slideshow + crisp white title + gold bar) -->
+<section class="rates-hero">
+  <div class="hero-slides" aria-hidden="true">
+    <img src="assets/images/login/midc-1.jpg" alt="">
+    <img src="assets/images/login/midc-2.jpg" alt="">
+    <img src="assets/images/login/midc-3.jpg" alt="">
+    <img src="assets/images/login/midc-4.jpg" alt="">
+  </div>
+  <div class="hero-overlay" aria-hidden="true"></div>
+
+  <div class="container hero-content">
+    <div class="hero-badge">
+      <i class="bi bi-building-check"></i> Maharashtra Industrial Tariff
+    </div>
+    <h1 class="hero-title">MIDC LAND RATES</h1>
+    <p class="hero-sub">
+      Are you interested in making an investment in industrial properties in Maharashtra? Sahyadri Workforce provides
+      up-to-date MIDC land allocation pricing across all districts to help you choose the right plot for your business.
+    </p>
+  </div>
+</section>
+
+<!-- Main Content -->
+<div class="rates-body">
+  <div class="container">
+
+    <!-- Search, District Filter & Expand/Collapse Card -->
+    <div class="filter-card">
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-4">
+          <label for="distFilter" class="field-label">Select District ({{ districts.length }} Districts)</label>
+          <div class="field">
+            <i class="bi bi-geo-alt icon"></i>
+            <select id="distFilter" class="form-select" [ngModel]="activeDistrict()" (ngModelChange)="activeDistrict.set($event)">
+              @for (name of districtNames(); track name) {
+                <option [value]="name">{{ name === 'All' ? 'All Maharashtra Districts' : name + ' District' }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-5">
+          <label for="areaSearch" class="field-label">Search Industrial Area</label>
+          <div class="field">
+            <i class="bi bi-search icon"></i>
+            <input id="areaSearch" type="search" class="form-control"
+                   placeholder="Type MIDC location (e.g., Thane, Chakan, Patalganga)…"
+                   [ngModel]="query()" (ngModelChange)="query.set($event)">
+          </div>
+        </div>
+
+        <div class="col-12 col-md-3 d-flex gap-2">
+          <button type="button" class="btn btn-outline-primary btn-sm flex-fill fw-semibold py-2" (click)="setAllCollapsed(false)">
+            <i class="bi bi-arrows-expand me-1"></i>Expand All
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm flex-fill fw-semibold py-2" (click)="setAllCollapsed(true)">
+            <i class="bi bi-arrows-collapse me-1"></i>Collapse All
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- District Rate Tables (Collapsible) -->
+    @for (group of visibleGroups(); track group.name) {
+      <div class="district-card" [class.is-collapsed]="isCollapsed(group.name)">
+        <button type="button" class="district-head" [attr.aria-expanded]="!isCollapsed(group.name)"
+                (click)="toggleDistrict(group.name)">
+          <div class="district-title">
+            <i class="bi bi-buildings"></i>
+            <span>MIDC Land Rates in {{ group.name }} District are as follows:</span>
+          </div>
+          <div class="district-right">
+            <span class="district-count">{{ group.items.length }} {{ group.items.length === 1 ? 'Location' : 'Locations' }}</span>
+            <i class="bi bi-chevron-down chevron-icon" [class.rotated]="isCollapsed(group.name)"></i>
+          </div>
+        </button>
+
+        @if (!isCollapsed(group.name)) {
+          <div class="table-responsive">
+            <table class="table rates-table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="width: 34%;">Location</th>
+                  <th class="text-center" style="width: 15%;">Group Scheme</th>
+                  <th class="text-end" style="width: 17%;">Industrial Rate</th>
+                  <th class="text-end" style="width: 17%;">Residential Rate</th>
+                  <th class="text-end" style="width: 17%;">Commercial Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of group.items; track row.area + row.indRate) {
+                  <tr>
+                    <td class="area-cell">{{ row.area }}</td>
+                    <td class="text-center">
+                      <span class="scheme-badge">{{ row.zone }}</span>
+                    </td>
+                    <td class="text-end rate-primary text-nowrap" [class.na]="isMuted(row.indRate)">{{ row.indRate }}</td>
+                    <td class="text-end rate-secondary text-nowrap" [class.na]="isMuted(row.resRate)">{{ row.resRate }}</td>
+                    <td class="text-end rate-secondary text-nowrap" [class.na]="isMuted(row.comRate)">{{ row.comRate }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    } @empty {
+      <div class="empty-card">
+        <i class="bi bi-search"></i>
+        <p class="mb-0">No industrial locations matched "<strong>{{ query() }}</strong>".</p>
+      </div>
+    }
+
+    <!-- Consultancy CTA Banner -->
+    <div class="cta-banner">
+      <div>
+        <h2 class="cta-title">Planning an Industrial Plot Allotment or Transfer?</h2>
+        <p class="cta-text mb-0">Get end-to-end MIDC documentation, quotation estimates, and compliance support from Sahyadri Workforce.</p>
+      </div>
+      <a routerLink="/contact" class="btn-gold text-nowrap">
+        <i class="bi bi-telephone-outbound me-2"></i>Request Consultation
+      </a>
+    </div>
+
+  </div>
+</div>

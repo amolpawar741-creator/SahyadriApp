@@ -1,0 +1,199 @@
+/* ---------- Hero Banner ---------- */
+.rates-hero {
+  position: relative;
+  overflow: hidden;
+  background: #0b2150;
+  color: #ffffff;
+  padding: 52px 0 68px;
+}
+
+.hero-slides { position: absolute; inset: 0; z-index: 0; }
+.hero-slides img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0;
+  filter: brightness(1.05) saturate(1.1);
+  animation: heroFade 24s infinite;
+}
+.hero-slides img:nth-child(1) { animation-delay: 0s; }
+.hero-slides img:nth-child(2) { animation-delay: 6s; }
+.hero-slides img:nth-child(3) { animation-delay: 12s; }
+.hero-slides img:nth-child(4) { animation-delay: 18s; }
+@keyframes heroFade {
+  0%   { opacity: 0; transform: scale(1); }
+  6%   { opacity: 1; }
+  25%  { opacity: 1; }
+  31%  { opacity: 0; transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+.hero-overlay {
+  position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(90deg, rgba(7, 22, 58, .90) 0%, rgba(7, 22, 58, .78) 60%, rgba(11, 33, 80, .70) 100%);
+}
+
+.hero-content { position: relative; z-index: 1; animation: riseIn .75s ease both; }
+
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; margin-bottom: 16px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; color: #ffd36b;
+  background: rgba(7, 22, 58, .70); border: 1px solid rgba(255, 211, 107, .40);
+  backdrop-filter: blur(6px);
+}
+
+.hero-title {
+  color: #ffffff !important;
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0 0 12px;
+  letter-spacing: .4px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .6);
+}
+.hero-title::before {
+  content: ""; display: block; width: 56px; height: 4px; margin-bottom: 14px; border-radius: 4px;
+  background: linear-gradient(90deg, #f4b83a, #ffd36b);
+}
+
+.hero-sub {
+  color: #eef3ff !important;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  max-width: 780px;
+  margin: 0;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .5);
+}
+
+/* ---------- Page Body ---------- */
+.rates-body { background: #f4f6fb; padding: 0 0 56px; }
+
+/* ---------- Filter Card ---------- */
+.filter-card {
+  position: relative; z-index: 2; overflow: hidden;
+  margin-top: -34px; margin-bottom: 28px; padding: 24px 28px;
+  background: rgba(255, 255, 255, .98);
+  backdrop-filter: blur(16px);
+  border: 1px solid #e1e6f0; border-radius: 18px;
+  box-shadow: 0 18px 45px rgba(7, 22, 58, .12);
+}
+.filter-card::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background: linear-gradient(90deg, #1f5fd6, #f4b83a);
+}
+
+.field-label { display: block; font-size: 13px; font-weight: 600; color: #344054; margin-bottom: 6px; }
+.field { position: relative; }
+.field .icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: #8a94a6; font-size: 1rem; pointer-events: none; transition: color .2s;
+}
+.field .form-control,
+.field .form-select {
+  height: 46px; padding-left: 40px; border-radius: 10px; border: 1px solid #d5dbe6; background: #fff;
+  transition: border-color .2s, box-shadow .2s;
+}
+.field .form-control:focus,
+.field .form-select:focus {
+  border-color: #2568e8; box-shadow: 0 0 0 4px rgba(37, 104, 232, .12);
+}
+.field:focus-within .icon { color: #2568e8; }
+
+/* ---------- District Table Cards (Collapsible) ---------- */
+.district-card {
+  background: #fff; border: 1px solid #e1e6f0; border-radius: 16px;
+  overflow: hidden; margin-bottom: 20px;
+  box-shadow: 0 8px 24px rgba(15, 42, 92, .05);
+}
+
+.district-head {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 20px;
+  background: linear-gradient(90deg, #0b2150 0%, #14367a 100%);
+  border-bottom: 3px solid #f4b83a;
+  color: #fff;
+  transition: filter .15s ease;
+}
+.district-head:hover { filter: brightness(1.08); }
+.district-head:focus-visible { outline: 3px solid rgba(244, 184, 58, .65); outline-offset: -3px; }
+.district-card.is-collapsed .district-head { border-bottom-width: 0; }
+
+.district-title { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.02rem; }
+.district-title i { color: #ffd36b; font-size: 1.1rem; }
+
+.district-right { display: flex; align-items: center; gap: 12px; }
+.district-count {
+  font-size: 12px; font-weight: 600; color: #ffd36b; white-space: nowrap;
+  background: rgba(255, 255, 255, .10); padding: 3px 10px; border-radius: 999px;
+}
+.chevron-icon {
+  color: #ffd36b;
+  font-size: 1rem;
+  transition: transform .2s ease;
+}
+.chevron-icon.rotated { transform: rotate(-90deg); }
+
+.rates-table thead th {
+  background: #f8faff; color: #0f2a5c; font-size: 13px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .3px; padding: 12px 18px;
+  border-bottom: 1px solid #e1e6f0;
+}
+.rates-table tbody td {
+  padding: 12px 18px; border-bottom: 1px solid #eef1f6; font-size: 14.5px;
+}
+.rates-table tbody tr:last-child td { border-bottom: 0; }
+.rates-table tbody tr:hover { background: #f8faff; }
+
+.area-cell { font-weight: 600; color: #0f2a5c; }
+.scheme-badge {
+  display: inline-block; min-width: 32px; padding: 3px 10px; border-radius: 8px;
+  font-weight: 700; font-size: 12.5px; color: #0f2a5c;
+  background: #eef3fd; border: 1px solid #d0dffb;
+}
+.rate-primary { font-weight: 700; color: #0f2a5c; }
+.rate-secondary { color: #344054; font-weight: 500; }
+.na { color: #98a2b3 !important; font-style: italic; font-weight: 400 !important; font-size: 13.5px; }
+
+.empty-card {
+  background: #fff; border: 1px solid #e1e6f0; border-radius: 16px;
+  padding: 40px 20px; text-align: center; color: #667085; margin-bottom: 24px;
+}
+.empty-card i { font-size: 1.75rem; color: #8a94a6; display: block; margin-bottom: 8px; }
+
+/* ---------- Bottom CTA Banner ---------- */
+.cta-banner {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 18px;
+  padding: 28px 32px; border-radius: 18px; color: #fff;
+  background: linear-gradient(135deg, #07163a 0%, #0f2a5c 100%);
+  box-shadow: 0 18px 40px rgba(7, 22, 58, .18);
+}
+.cta-banner::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background: linear-gradient(90deg, #1f5fd6, #f4b83a);
+}
+@media (min-width: 768px) {
+  .cta-banner { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+.cta-title { font-size: 1.25rem; font-weight: 800; margin: 0 0 4px; color: #fff; }
+.cta-text { color: #cfd9ee; font-size: 14.5px; }
+
+.btn-gold {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 48px; padding: 0 24px; border-radius: 10px; text-decoration: none;
+  font-weight: 700; font-size: 15px; color: #1b1400;
+  background: linear-gradient(135deg, #ffcf55, #e39a00);
+  box-shadow: 0 10px 24px rgba(227, 154, 0, .35);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.btn-gold:hover { transform: translateY(-1px); color: #1b1400; box-shadow: 0 14px 30px rgba(227, 154, 0, .48); }
+
+@keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slides img { animation: none; }
+  .hero-slides img:first-child { opacity: 1; }
+  .hero-content, .btn-gold, .chevron-icon { animation: none; transition: none; }
+}

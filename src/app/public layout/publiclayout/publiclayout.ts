@@ -3,7 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LanguageSwitcher } from '../../core/i18n/LanguageSwitcher';
 import { TPipe } from '../../core/pipes/t-pipe';
 
-// Header + footer shared by the public pages: Home, About us, Career, Contact us and Login
+// Header + footer shared by the public pages: Home, About us, MIDC Rates, Career, Contact us and Login
 @Component({
   selector: 'app-public-layout',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, LanguageSwitcher, TPipe],
@@ -44,7 +44,7 @@ import { TPipe } from '../../core/pipes/t-pipe';
           Flat No. 06, Mitika Apartment, Tapkir Chowk, Kalewadi, Pune – 411017
         </div>
         <div class="text-md-end">
-          <a href="mailto:anees@sahyadriworkforce.com">anees&#64;sahyadriworkforce.com</a><br>
+          <a href="mailto:anees@sahyadriworkforce.com">anees@sahyadriworkforce.com</a><br>
           <a href="tel:+919067107666">9067107666</a>
         </div>
       </div>
@@ -66,7 +66,7 @@ import { TPipe } from '../../core/pipes/t-pipe';
     .pub-name { font-weight: 800; letter-spacing: .6px; color: #0f2a5c; white-space: nowrap; }
     .pub-nav { display: flex; gap: 4px; margin-left: 12px; }
     .pub-link { position: relative; padding: 8px 14px; border-radius: 8px; color: #3b4863; text-decoration: none;
-                font-weight: 500; font-size: 15px; transition: background .2s, color .2s; }
+                font-weight: 500; font-size: 15px; transition: background .2s, color .2s; white-space: nowrap; }
     .pub-link:hover { background: #eef2fa; color: #0f2a5c; }
     .pub-link.on { color: #0f2a5c; background: #fff7e0; font-weight: 600; box-shadow: inset 0 -3px 0 #f4b83a; }
     .pub-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
@@ -79,7 +79,7 @@ import { TPipe } from '../../core/pipes/t-pipe';
     .pub-footer a:hover { text-decoration: underline; }
     .pub-foot-inner { max-width: 1200px; margin: 0 auto; padding: 22px 20px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: 991.98px) {
       .pub-toggle { display: inline-block; }
       .pub-nav { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; margin: 0;
                  background: #fff; border-bottom: 1px solid #dfe4ec; padding: 8px 16px 12px; box-shadow: 0 8px 16px rgba(15,42,92,.08); }
@@ -93,6 +93,7 @@ export class PublicLayout {
   links = [
     { to: '/home', text: 'Home' },
     { to: '/about', text: 'About us' },
+    { to: '/midc-rates', text: 'MIDC Rates' },
     { to: '/careers', text: 'Career' },
     { to: '/contact', text: 'Contact us' },
   ];
