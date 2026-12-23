@@ -17,9 +17,13 @@ import { TPipe } from '../../core/pipes/t-pipe';
         <div class="card shadow-sm card-edge h-100">
           <div class="card-body">
             <h2 class="h5 fw-bold mb-4">Sahyadri Workforce Private Limited</h2>
-            <p class="info"><span class="ico"><i class="bi bi-geo-alt"></i></span><span>Flat No. 06, Mitika Apartment, Tapkir Chowk, Kalewadi, Pune – 411017</span></p>
-            <p class="info"><span class="ico"><i class="bi bi-envelope"></i></span><span><a href="mailto:anees@sahyadriworkforce.com">anees&#64;sahyadriworkforce.com</a></span></p>
-            <p class="info mb-0"><span class="ico"><i class="bi bi-telephone"></i></span><span><a href="tel:+919067107666">9067107666</a></span></p>
+
+            <!-- <p class="info"><span class="ico"><i class="bi bi-geo-alt"></i></span><span>Flat No. 06, Mitika Apartment, Tapkir Chowk, Kalewadi, Pune – 411017</span></p> -->
+            <p class="info"><span class="ico"><i class="bi bi-envelope"></i></span>
+            <span><a href="mailto:anees@sahyadriworkforce.com">anees&#64;sahyadriworkforce.com</a></span></p>
+            <!-- <p class="info mb-0"><span class="ico"><i class="bi bi-telephone"></i></span>
+            <span><a href="tel:+919067107666">9067107666</a>
+          </span></p> -->
           </div>
         </div>
       </div>

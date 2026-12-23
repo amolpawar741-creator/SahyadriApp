@@ -41,11 +41,11 @@ import { TPipe } from '../../core/pipes/t-pipe';
       <div class="pub-foot-inner">
         <div>
           <strong>Sahyadri Workforce Private Limited</strong><br>
-          Flat No. 06, Mitika Apartment, Tapkir Chowk, Kalewadi, Pune – 411017
+          <!-- Flat No. 06, Mitika Apartment, Tapkir Chowk, Kalewadi, Pune – 411017 -->
         </div>
         <div class="text-md-end">
           <a href="mailto:anees@sahyadriworkforce.com">anees@sahyadriworkforce.com</a><br>
-          <a href="tel:+919067107666">9067107666</a>
+          <!-- <a href="tel:+919067107666">9067107666</a> -->
         </div>
       </div>
     </footer>
