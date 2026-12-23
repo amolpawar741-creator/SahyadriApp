@@ -9,7 +9,15 @@ import { Agent } from '../../core/models';
 
 interface Field { k: string; l: string; t?: string; req?: boolean; select?: 'agent'; span?: number; }
 interface Section { title: string; fields: Field[]; }
-interface PlotOption { id: number; plotNumber: string; areaSqm?: number | null; ratePerSqm?: number | null; }
+interface PlotOption {
+  id: number;
+  plotNumber: string;
+  areaSqm?: number | null;
+  ratePerSqm?: number | null;
+  gisUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
 interface Stage { milestone: string; percent: number; }
 const NO_DISTRICT = 'District not set';
 const DEFAULT_SCHEDULE: Stage[] = [
@@ -78,8 +86,6 @@ export class CustomerForm implements OnInit {
     return list;
   });
 
-  // companyName, industryType, website, city, and state have no inputs;
-  // they stay here so that editing an old customer does not erase them
   f = this.fb.group({
     applicantName: ['', Validators.required],
     contactPerson: ['', Validators.required],
@@ -108,6 +114,45 @@ export class CustomerForm implements OnInit {
 
   plotLabel(p: PlotOption) {
     return p.areaSqm ? `${p.plotNumber} · ${p.areaSqm} sq m` : p.plotNumber;
+  }
+
+  selectedPlot(): PlotOption | undefined {
+    const id = this.f.controls.midcPlotRecordId.value;
+    return id ? this.plots().find(x => x.id === id) : undefined;
+  }
+
+  openGis() {
+    const p = this.selectedPlot();
+    if (p?.gisUrl && p.gisUrl.includes('/MIDCGISPortal/')) {
+      window.open(p.gisUrl, '_blank', 'noopener');
+      return;
+    }
+    const fallback = new URL('https://midcindia.org');
+    fallback.pathname = '/MIDCGISPortal/';
+    window.open(fallback.toString(), '_blank', 'noopener');
+  }
+
+  openMap() {
+    const p = this.selectedPlot();
+    if (!p) return;
+
+    const url = new URL('https://google.com');
+    url.pathname = '/maps/search/';
+    url.searchParams.set('api', '1');
+
+    if (p.latitude != null && p.longitude != null) {
+      url.searchParams.set('query', `${p.latitude},${p.longitude}`);
+    } else {
+      const query = [
+        p.plotNumber,
+        this.f.controls.industryArea.value,
+        this.f.controls.district.value,
+        'MIDC Maharashtra'
+      ].filter(Boolean).join(' ');
+      url.searchParams.set('query', query);
+    }
+
+    window.open(url.toString(), '_blank', 'noopener');
   }
 
   // ---------- payment schedule ----------
@@ -172,7 +217,7 @@ export class CustomerForm implements OnInit {
         this.manualPlot = '';
         this.showManual.set(false);
       },
-      error: e => { this.addingPlot.set(false); this.plotError.set(e.error?.message ?? 'Could not add the plot.'); }
+      error: (e: any) => { this.addingPlot.set(false); this.plotError.set(e.error?.message ?? 'Could not add the plot.'); }
     });
   }
 
@@ -194,7 +239,6 @@ export class CustomerForm implements OnInit {
     return saved && !list.includes(saved) ? [saved, ...list] : list;
   }
 
-  // catchError keeps the valueChanges pipeline alive if one request fails
   private areas$(district?: string | null) {
     return district
       ? this.api.get<string[]>('plot-options/areas', { district }).pipe(catchError(() => of([] as string[])))
@@ -204,12 +248,17 @@ export class CustomerForm implements OnInit {
   private plots$(area?: string | null) {
     return area
       ? this.api.get<any[]>('plot-options/plots', { area }).pipe(
-          map(p => (p ?? []).filter(x => x.id).map(x => ({
-            id: x.id as number,
-            plotNumber: x.plotNumber as string,
-            areaSqm: x.areaSqm as number | null,
-            ratePerSqm: x.ratePerSqm as number | null
-          } as PlotOption))),
+          map(p => (p ?? [])
+            .map(x => ({
+              id: (x.id ?? x.Id) as number,
+              plotNumber: (x.plotNumber ?? x.PlotNumber) as string,
+              areaSqm: (x.areaSqm ?? x.AreaSqm) as number | null,
+              ratePerSqm: (x.ratePerSqm ?? x.RatePerSqm) as number | null,
+              gisUrl: (x.gisUrl ?? x.GisUrl) as string | null,
+              latitude: (x.latitude ?? x.Latitude) as number | null,
+              longitude: (x.longitude ?? x.Longitude) as number | null
+            } as PlotOption))
+            .filter(x => !!x.id && !!x.plotNumber)),
           catchError(() => of([] as PlotOption[])))
       : of([] as PlotOption[]);
   }
@@ -249,7 +298,17 @@ export class CustomerForm implements OnInit {
         this.districts.update(d => this.withSaved(d, district));
         this.areas$(district).subscribe(a => this.areas.set(this.withSaved(a, area)));
         this.plots$(area).subscribe(list => {
-          if (rec && !list.some(x => x.id === rec.id)) list = [{ id: rec.id, plotNumber: rec.plotNumber, areaSqm: rec.areaSqm, ratePerSqm: rec.ratePerSqm }, ...list];
+          if (rec && !list.some(x => x.id === rec.id)) {
+            list = [{
+              id: rec.id,
+              plotNumber: rec.plotNumber,
+              areaSqm: rec.areaSqm,
+              ratePerSqm: rec.ratePerSqm,
+              gisUrl: rec.gisUrl,
+              latitude: rec.latitude,
+              longitude: rec.longitude
+            }, ...list];
+          }
           this.plots.set(list);
         });
       });
@@ -281,7 +340,7 @@ export class CustomerForm implements OnInit {
     const { industryArea, areaSqm, midcRate, consultancyRate, ...raw } = this.f.getRawValue();
     const body = {
       ...raw,
-      companyName: raw.applicantName,               // the API requires CompanyName
+      companyName: raw.applicantName,
       district: raw.district === NO_DISTRICT ? '' : raw.district
     };
     const req = this.id ? this.api.put(`customers/${this.id}`, body) : this.api.post<any>('customers', body);
@@ -290,7 +349,7 @@ export class CustomerForm implements OnInit {
 
     req.subscribe({
       next: (r: any) => {
-        this.id = this.id || r.id;                  // a retry updates instead of creating a duplicate
+        this.id = this.id || r.id;
         this.api.put(`customers/${this.id}/fee-schedule`, {
           areaSqm: +(areaSqm ?? 0), midcRate: +(midcRate ?? 0), consultancyRate: +(consultancyRate ?? 0),
           paymentSchedule: JSON.stringify(this.schedule())

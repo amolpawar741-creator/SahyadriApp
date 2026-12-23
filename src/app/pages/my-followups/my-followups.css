@@ -1,0 +1,16 @@
+.chip { border: 1px solid #d5dbe6; background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 14px;
+        cursor: pointer; transition: background .15s, border-color .15s; }
+.chip:hover { background: #f1f5fd; }
+.chip.active { background: #e8efff; border-color: #2568e8; color: #0f2a5c; font-weight: 600; }
+.chip .count { display: inline-block; min-width: 22px; padding: 0 6px; margin-left: 6px; border-radius: 999px;
+               background: #eef1f6; font-size: 12px; text-align: center; }
+.chip.active .count { background: #2568e8; color: #fff; }
+.chip .count.danger { background: #fde4e1; color: #b42318; }
+
+.fu-card { border: 1px solid #e3e8f1; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: #fff; }
+.fu-card.overdue { border-left: 4px solid #d92d20; }
+.fu-card.today { border-left: 4px solid #2568e8; }
+.fu-meta { font-size: 13px; color: #667085; }
+.fu-box { background: #f6f8fb; border-radius: 8px; padding: 8px 10px; font-size: 13px; height: 100%; }
+.fu-box .k { font-size: 12px; color: #667085; margin-bottom: 2px; }
+.fu-box.commit { background: #fff7e0; }

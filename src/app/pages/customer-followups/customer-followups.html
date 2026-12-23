@@ -1,0 +1,266 @@
+<div class="container-fluid py-3">
+  <h1 class="h4 mb-3">Customer follow-ups</h1>
+
+  <!-- Customer picker -->
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-medium mb-1">Customer</label>
+          <select class="form-select" [formControl]="customerCtl" (change)="onPick()">
+            <option [ngValue]="null">All customers (recent activity)</option>
+            @for (c of customers(); track c.id) {
+              <option [ngValue]="c.id">{{ c.companyName || c.contactPerson }}</option>
+            }
+          </select>
+        </div>
+        @if (customerCtl.value) {
+          <div class="col-auto">
+            <button type="button" class="btn btn-outline-secondary" (click)="clearCustomer()">Show all activity</button>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (error() && !detail()) {
+    <div class="alert alert-danger py-2 small">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="text-muted small py-3">Loading…</div>
+  }
+
+  @if (detail(); as d) {
+    <!-- Customer summary -->
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <h2 class="h5 mb-1">{{ d.customer.companyName }}</h2>
+            <div class="text-muted small">
+              {{ d.customer.customerCode }} · {{ d.customer.contactPerson }} · {{ d.customer.mobile }}
+              @if (d.customer.email) { · {{ d.customer.email }} }
+              @if (d.customer.agentName) { · RO: {{ d.customer.agentName }} }
+            </div>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-primary-subtle text-primary-emphasis">{{ label(d.customer.stage) }}</span>
+            @if (d.customer.isLost) { <span class="badge bg-danger-subtle text-danger-emphasis ms-1">Lost</span> }
+            <div class="mt-2">
+              <a class="btn btn-outline-secondary btn-sm" [routerLink]="['/customers', d.customer.id]">Open customer</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2 mt-2">
+          <div class="col-6 col-md-3">
+            <div class="stat"><div class="stat-label">Next follow-up</div>
+              <div class="stat-value">{{ d.customer.nextFollowUpDate ? (d.customer.nextFollowUpDate | date:'dd MMM yyyy') : 'Not set' }}</div></div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat"><div class="stat-label">Last contacted</div>
+              <div class="stat-value">{{ d.customer.lastContactedAt ? (d.customer.lastContactedAt | date:'dd MMM yyyy') : 'Never' }}</div></div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat"><div class="stat-label">Last meeting / visit</div>
+              <div class="stat-value">{{ d.stats.lastMeetingAt ? (d.stats.lastMeetingAt | date:'dd MMM yyyy') : 'Not met yet' }}</div></div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat"><div class="stat-label">Contacts so far</div>
+              <div class="stat-value">{{ d.stats.total }}
+                <span class="text-muted small fw-normal">
+                  ({{ d.stats.calls }} calls · {{ d.stats.meetings }} meetings · {{ d.stats.siteVisits }} visits)
+                </span></div></div>
+          </div>
+        </div>
+
+        @if (d.lastCommitment) {
+          <div class="alert alert-warning py-2 px-3 small mt-3 mb-0">
+            <strong>Last commitment</strong> ({{ d.lastCommitment.at | date:'dd MMM yyyy' }}): {{ d.lastCommitment.text }}
+          </div>
+        }
+        @if (d.last?.nextAction) {
+          <div class="alert alert-light border py-2 px-3 small mt-2 mb-0">
+            <strong>Next action planned:</strong> {{ d.last.nextAction }}
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Log a follow-up -->
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Log a follow-up</h2>
+
+        <form [formGroup]="f" (ngSubmit)="save()">
+          <div class="row g-3">
+            <div class="col-12 col-sm-6 col-md-3">
+              <label class="form-label small fw-medium mb-1">Type <span class="text-danger">*</span></label>
+              <select class="form-select" formControlName="type">
+                @for (t of types; track t.v) { <option [ngValue]="t.v">{{ t.l }}</option> }
+              </select>
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-3">
+              <label class="form-label small fw-medium mb-1">Date and time <span class="text-danger">*</span></label>
+              <input type="datetime-local" class="form-control" formControlName="followUpDate" />
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-medium mb-1">Stage after this follow-up</label>
+              <select class="form-select" formControlName="stageAfter">
+                @for (s of stages; track s.v) { <option [ngValue]="s.v">{{ s.l }}</option> }
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-medium mb-1">What was discussed <span class="text-danger">*</span></label>
+              <textarea class="form-control" rows="3" formControlName="summary"
+                        [class.is-invalid]="invalid('summary')"
+                        placeholder="Short summary of the call / meeting"></textarea>
+              @if (invalid('summary')) { <div class="invalid-feedback d-block">This field is required</div> }
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-medium mb-1">Customer's response</label>
+              <textarea class="form-control" rows="2" formControlName="customerResponse"
+                        placeholder="What the customer said"></textarea>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-medium mb-1">Commitment made</label>
+              <textarea class="form-control" rows="2" formControlName="commitment"
+                        placeholder="What you or the customer promised (documents, payment, visit ...)"></textarea>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-medium mb-1">Next action</label>
+              <input type="text" class="form-control" formControlName="nextAction" placeholder="What has to be done next" />
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-3">
+              <label class="form-label small fw-medium mb-1">Next follow-up date</label>
+              <input type="date" class="form-control" formControlName="nextFollowUpDate" [min]="todayStr" />
+              <div class="mt-1 d-flex flex-wrap gap-1">
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0" (click)="setNext(1)">Tomorrow</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0" (click)="setNext(3)">3 days</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0" (click)="setNext(7)">1 week</button>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-3">
+              <label class="form-label small fw-medium mb-1">Remarks</label>
+              <input type="text" class="form-control" formControlName="remarks" placeholder="Optional" />
+            </div>
+          </div>
+
+          @if (error()) { <div class="alert alert-danger py-2 small mt-3 mb-0">{{ error() }}</div> }
+          @if (saved()) { <div class="alert alert-success py-2 small mt-3 mb-0">{{ saved() }}</div> }
+
+          <div class="mt-3">
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              @if (saving()) { Saving… } @else { Save follow-up }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <h2 class="h6 mb-3">History</h2>
+
+        @for (i of d.items; track i.id) {
+          <div class="tl-item">
+            <div class="tl-icon"><i class="bi" [class]="icon(i.type)"></i></div>
+            <div class="tl-body">
+              <div class="d-flex flex-wrap justify-content-between gap-1">
+                <div class="fw-semibold">
+                  {{ label(i.type) }}
+                  <span class="text-muted fw-normal small">· {{ i.followUpDate | date:'dd MMM yyyy, h:mm a' }}</span>
+                </div>
+                <div class="small text-muted">
+                  @if (i.agentName) { {{ i.agentName }} · }
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ label(i.stageAfter) }}</span>
+                </div>
+              </div>
+
+              <div class="mt-1">{{ i.summary }}</div>
+              @if (i.customerResponse) {
+                <div class="small mt-1"><span class="text-muted">Customer said:</span> {{ i.customerResponse }}</div>
+              }
+              @if (i.commitment) {
+                <div class="small mt-1 commit"><i class="bi bi-flag-fill me-1"></i><strong>Commitment:</strong> {{ i.commitment }}</div>
+              }
+              @if (i.nextAction || i.nextFollowUpDate) {
+                <div class="small mt-1">
+                  <span class="text-muted">Next:</span>
+                  {{ i.nextAction }}
+                  @if (i.nextFollowUpDate) { <span class="text-muted">(on {{ i.nextFollowUpDate | date:'dd MMM yyyy' }})</span> }
+                </div>
+              }
+              @if (i.remarks) { <div class="small text-muted mt-1">Remarks: {{ i.remarks }}</div> }
+            </div>
+          </div>
+        } @empty {
+          <div class="text-muted text-center py-4">No follow-ups recorded for this customer yet.</div>
+        }
+      </div>
+    </div>
+  } @else if (!customerCtl.value) {
+    <!-- Recent activity of all customers -->
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+          <h2 class="h6 mb-0 me-auto">Recent activity</h2>
+          <select class="form-select form-select-sm w-auto" [(ngModel)]="actType" [ngModelOptions]="{ standalone: true }" (change)="loadActivity(1)">
+            <option value="">All types</option>
+            @for (t of types; track t.v) { <option [value]="t.v">{{ t.l }}</option> }
+          </select>
+          <input type="date" class="form-control form-control-sm w-auto" [(ngModel)]="actFrom" [ngModelOptions]="{ standalone: true }" (change)="loadActivity(1)" aria-label="From date" />
+          <input type="date" class="form-control form-control-sm w-auto" [(ngModel)]="actTo" [ngModelOptions]="{ standalone: true }" (change)="loadActivity(1)" aria-label="To date" />
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Date</th><th>Customer</th><th>Type</th><th>Summary</th><th>Commitment</th><th>Next</th>
+                @if (auth.isAdmin()) { <th>RO</th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of activity(); track a.id) {
+                <tr class="clickable" (click)="openCustomer(a.customerId)">
+                  <td class="text-nowrap small">{{ a.followUpDate | date:'dd MMM yyyy, h:mm a' }}</td>
+                  <td class="fw-medium">{{ a.companyName }}</td>
+                  <td class="text-nowrap"><i class="bi me-1" [class]="icon(a.type)"></i>{{ label(a.type) }}</td>
+                  <td>{{ a.summary }}</td>
+                  <td class="small">{{ a.commitment || '—' }}</td>
+                  <td class="small text-nowrap">{{ a.nextFollowUpDate ? (a.nextFollowUpDate | date:'dd MMM') : '—' }}</td>
+                  @if (auth.isAdmin()) { <td class="small">{{ a.agentName || '—' }}</td> }
+                </tr>
+              } @empty {
+                <tr><td [attr.colspan]="auth.isAdmin() ? 7 : 6" class="text-center text-muted py-4">
+                  {{ actLoading() ? 'Loading…' : 'No follow-ups yet.' }}
+                </td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (actTotal() > actSize) {
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <span class="small text-muted">Page {{ actPage() }} of {{ actPages() }} · {{ actTotal() }} follow-ups</span>
+            <div class="btn-group btn-group-sm">
+              <button type="button" class="btn btn-outline-secondary" [disabled]="actPage() <= 1 || actLoading()" (click)="loadActivity(actPage() - 1)">Previous</button>
+              <button type="button" class="btn btn-outline-secondary" [disabled]="actPage() >= actPages() || actLoading()" (click)="loadActivity(actPage() + 1)">Next</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

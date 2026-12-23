@@ -1,0 +1,12 @@
+.stat { background: #f6f8fb; border: 1px solid #e3e8f1; border-radius: 10px; padding: 8px 12px; height: 100%; }
+.stat-label { font-size: 12px; color: #667085; }
+.stat-value { font-weight: 600; }
+
+.tl-item { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #eef1f6; }
+.tl-item:last-child { border-bottom: 0; }
+.tl-icon { flex: 0 0 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+           background: #e8efff; color: #1f5fd6; font-size: 1.05rem; }
+.tl-body { flex: 1; min-width: 0; }
+.commit { color: #8a5a00; background: #fff7e0; border-radius: 6px; padding: 4px 8px; display: inline-block; }
+
+.clickable { cursor: pointer; }

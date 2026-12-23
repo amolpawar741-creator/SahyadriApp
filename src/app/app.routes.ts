@@ -1,10 +1,11 @@
-
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { adminOnlyGuard } from './core/guards/role-guard';
+import { agentOnlyGuard } from './core/guards/agent-only-guard-guard';
 
-// Agents can open: customers (list / new / edit / detail) and quotations.
+// Agents can open: customers (list / new / edit / detail), quotations, and their own My day + Follow-ups.
 // Everything marked adminOnlyGuard redirects agents to /customers.
+// Everything marked agentOnlyGuard redirects admins to /dashboard.
 //
 // Structure assumed (Angular 20 CLI): pages/<name>/<name>.ts  exporting class <Name>
 export const routes: Routes = [
@@ -34,6 +35,10 @@ export const routes: Routes = [
       { path: 'followups', canActivate: [adminOnlyGuard], loadComponent: () => import('./pages/follow-ups/follow-ups').then(m => m.FollowUps) },
       { path: 'plots',     canActivate: [adminOnlyGuard], loadComponent: () => import('./pages/plots/plots').then(m => m.Plots) },
       { path: 'midc-sync', canActivate: [adminOnlyGuard], loadComponent: () => import('./pages/midc-sync/midc-sync').then(m => m.MidcSync) },
+
+      // ---- agent (RO) only ----
+      { path: 'my-day',    canActivate: [agentOnlyGuard], loadComponent: () => import('./pages/my-day/MyDay').then(m => m.MyDay) },
+      { path: 'follow-ups', canActivate: [agentOnlyGuard], loadComponent: () => import('./pages/customer-followups/customer-followups').then(m => m.CustomerFollowups) },
 
       // ---- admin + agent ----
       { path: 'customers',          loadComponent: () => import('./pages/customers/customers').then(m => m.Customers) },

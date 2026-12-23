@@ -92,6 +92,26 @@
               }
             </select>
 
+            <!-- GIS & Location Buttons after selecting a Plot -->
+            @if (selectedPlot(); as sp) {
+              <div class="d-flex flex-wrap gap-2 mt-2">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm flex-fill"
+                  (click)="openGis()"
+                  title="Open this plot on MIDC GIS Portal">
+                  <i class="bi bi-globe2 me-1"></i> GIS Portal
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-success btn-sm flex-fill"
+                  (click)="openMap()"
+                  title="View plot location on Google Maps">
+                  <i class="bi bi-geo-alt-fill me-1"></i> Location Map
+                </button>
+              </div>
+            }
+
             @if (f.controls.industryArea.value && !loadingPlots()) {
               <div class="mt-1">
                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="toggleManualPlot()">

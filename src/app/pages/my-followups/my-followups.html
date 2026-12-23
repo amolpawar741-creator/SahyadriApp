@@ -1,0 +1,120 @@
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h2 class="h6 mb-0">{{ auth.isAdmin() ? 'Follow-ups' : 'My follow-ups' }}</h2>
+      <a class="btn btn-outline-primary btn-sm" [routerLink]="['/follow-ups']">All activity</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button type="button" class="chip" [class.active]="scope() === 'due'" (click)="setScope('due')">
+        Due today &amp; overdue
+        <span class="count" [class.danger]="counts().overdue > 0">{{ counts().dueToday + counts().overdue }}</span>
+      </button>
+      <button type="button" class="chip" [class.active]="scope() === 'upcoming'" (click)="setScope('upcoming')">
+        Next 7 days <span class="count">{{ counts().upcoming }}</span>
+      </button>
+      <button type="button" class="chip" [class.active]="scope() === 'new'" (click)="setScope('new')">
+        Not contacted yet <span class="count">{{ counts().notContacted }}</span>
+      </button>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-danger py-2 small">{{ error() }}</div>
+    }
+
+    @if (loading() && items().length === 0) {
+      <div class="text-muted small py-3">Loading…</div>
+    }
+
+    @for (i of items(); track i.id) {
+      <div class="fu-card" [class.overdue]="i.overdueDays > 0" [class.today]="i.overdueDays === 0 && scope() === 'due'">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <a class="fw-semibold text-decoration-none" [routerLink]="['/customers', i.id]">{{ i.companyName }}</a>
+            <span class="badge bg-primary-subtle text-primary-emphasis ms-2">{{ label(i.stage) }}</span>
+            <div class="fu-meta">
+              {{ i.contactPerson }} · {{ i.mobile }}
+              @if (i.district) { · {{ i.district }} }
+              @if (auth.isAdmin() && i.agentName) { · RO: {{ i.agentName }} }
+            </div>
+          </div>
+
+          <div class="text-end">
+            @if (scope() === 'new') {
+              <span class="badge bg-warning-subtle text-warning-emphasis">Enquiry {{ i.enquiryDate | date:'dd MMM yyyy' }}</span>
+            } @else if (i.overdueDays > 0) {
+              <span class="badge bg-danger-subtle text-danger-emphasis">{{ i.overdueDays }} day{{ i.overdueDays === 1 ? '' : 's' }} overdue</span>
+              <div class="fu-meta">was due {{ i.nextFollowUpDate | date:'dd MMM' }}</div>
+            } @else if (scope() === 'due') {
+              <span class="badge bg-primary-subtle text-primary-emphasis">Today</span>
+            } @else {
+              <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ i.nextFollowUpDate | date:'EEE, dd MMM' }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- What happened last time -->
+        <div class="row g-2 mt-2">
+          <div class="col-12 col-md-4">
+            <div class="fu-box">
+              <div class="k">Last met</div>
+              @if (i.lastMeetingAt) {
+                {{ i.lastMeetingAt | date:'dd MMM yyyy' }} · {{ label(i.lastMeetingType) }}
+                <span class="text-muted">({{ ago(i.lastMeetingAt) }})</span>
+              } @else {
+                <span class="text-muted">Not met yet</span>
+              }
+              <div class="k mt-2">Last contact</div>
+              @if (i.lastContactedAt) {
+                {{ i.lastContactedAt | date:'dd MMM yyyy' }} · {{ label(i.lastType) }}
+                <span class="text-muted">({{ ago(i.lastContactedAt) }})</span>
+              } @else {
+                <span class="text-muted">Never contacted</span>
+              }
+            </div>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <div class="fu-box commit">
+              <div class="k">Commitment made</div>
+              @if (i.lastCommitment) {
+                {{ i.lastCommitment }}
+                <span class="text-muted">({{ i.lastCommitmentAt | date:'dd MMM' }})</span>
+              } @else {
+                <span class="text-muted">None recorded</span>
+              }
+            </div>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <div class="fu-box">
+              <div class="k">Last discussion</div>
+              @if (i.lastSummary) { {{ i.lastSummary }} } @else { <span class="text-muted">—</span> }
+              @if (i.lastNextAction) {
+                <div class="k mt-2">Next action</div>
+                {{ i.lastNextAction }}
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <a class="btn btn-primary btn-sm" [routerLink]="['/follow-ups']" [queryParams]="{ customerId: i.id }">
+            <i class="bi bi-journal-plus me-1"></i>Log follow-up
+          </a>
+          <a class="btn btn-outline-secondary btn-sm" [href]="telLink(i.mobile)"><i class="bi bi-telephone me-1"></i>Call</a>
+          <a class="btn btn-outline-success btn-sm" [href]="waLink(i.mobile)" target="_blank" rel="noopener">
+            <i class="bi bi-whatsapp me-1"></i>WhatsApp
+          </a>
+        </div>
+      </div>
+    } @empty {
+      @if (!loading()) {
+        <div class="text-center text-muted py-4">
+          {{ scope() === 'due' ? 'Nothing due today. You are all caught up.' : scope() === 'upcoming' ? 'No follow-ups in the next 7 days.' : 'Every customer has been contacted.' }}
+        </div>
+      }
+    }
+  </div>
+</div>

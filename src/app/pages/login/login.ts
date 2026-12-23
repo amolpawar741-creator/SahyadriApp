@@ -37,7 +37,7 @@ export class Login {
 
     // NOTE: Auth.login must accept the role as a 3rd argument (see notes)
     this.auth.login(username, password, this.role()).subscribe({
-      next: () => this.router.navigate([this.auth.isAgent() ? '/customers' : '/dashboard']),
+      next: () => this.router.navigate([this.auth.isAgent() ? '/my-day' : '/dashboard']),
       error: e => {
         this.error.set(e.error?.message ?? 'Could not sign in. Check the API is running.');
         this.busy.set(false);
