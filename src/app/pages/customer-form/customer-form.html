@@ -159,9 +159,16 @@
           </div>
         </div>
 
+        <!-- Amounts with the same value written in words -->
         <div class="alert alert-light border mt-3 mb-0 py-2 px-3 small">
-          MIDC plot value: <strong>₹{{ plotValue() | number:'1.0-2' }}</strong>
-          · Total consultancy fee: <strong>₹{{ fee() | number:'1.0-2' }}</strong>
+          <div>
+            MIDC plot value: <strong>₹{{ plotValue() | number:'1.0-2' }}</strong>
+            @if (plotValue() > 0) { <span class="text-muted">({{ amountInWords(plotValue()) }})</span> }
+          </div>
+          <div class="mt-1">
+            Total consultancy fee: <strong>₹{{ fee() | number:'1.0-2' }}</strong>
+            @if (fee() > 0) { <span class="text-muted">({{ amountInWords(fee()) }})</span> }
+          </div>
         </div>
 
         <!-- Payment Schedule Table -->

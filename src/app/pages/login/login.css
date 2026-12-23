@@ -1,45 +1,84 @@
-.login-page { min-height: 100vh; display: grid; grid-template-columns: 1fr; }
+/* ---------- Page: one full-screen photo, text on the left, glass card on the right ---------- */
+.login-page {
+  position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr;
+  min-height: calc(100vh - 64px);            /* 64px = the public header */
+  background: #0b2150;                       /* shown if a photo is missing */
+}
 @media (min-width: 992px) { .login-page { grid-template-columns: 1.15fr 1fr; } }
 
-/* ---------- Brand panel ---------- */
-.brand-panel {
-  position: relative; overflow: hidden; color: #fff;
-  flex-direction: column; justify-content: space-between; padding: 56px 64px;
-  background: linear-gradient(160deg, #123674 0%, #0b2150 55%, #07163a 100%);
+/* MIDC photos: 4 slides, each 6 s, cross-fading (24 s loop) */
+.bg-slides { position: absolute; inset: 0; z-index: 0; }
+.bg-slides img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0;
+  filter: brightness(1.1) saturate(1.1) contrast(1.05);
+  animation: bgFade 24s infinite;
 }
-.brand-panel::before {
-  content: ""; position: absolute; width: 520px; height: 520px; top: -180px; right: -160px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(63, 130, 255, .35), transparent 70%);
+.bg-slides img:nth-child(1) { animation-delay: 0s; }
+.bg-slides img:nth-child(2) { animation-delay: 6s; }
+.bg-slides img:nth-child(3) { animation-delay: 12s; }
+.bg-slides img:nth-child(4) { animation-delay: 18s; }
+@keyframes bgFade {
+  0%   { opacity: 0; transform: scale(1); }
+  6%   { opacity: 1; }
+  25%  { opacity: 1; }
+  31%  { opacity: 0; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.08); }
 }
-.brand-panel::after {
-  content: ""; position: absolute; width: 440px; height: 440px; bottom: -200px; left: -140px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(37, 104, 232, .28), transparent 70%);
-}
-.brand-panel > * { position: relative; z-index: 1; }
 
-.brand-main { max-width: 520px; margin: auto 0; }
+/* blue shade on top of the photos: strongest behind the text, lighter on the right */
+.bg-overlay { position: absolute; inset: 0; z-index: 0; background: rgba(7, 22, 58, .55); }
+@media (min-width: 992px) {
+  .bg-overlay {
+    background:
+      linear-gradient(90deg, rgba(7, 22, 58, .82) 0%, rgba(7, 22, 58, .55) 45%, rgba(7, 22, 58, .30) 100%),
+      linear-gradient(0deg, rgba(7, 22, 58, .50) 0%, rgba(7, 22, 58, 0) 30%);
+  }
+}
+
+/* ---------- Left: text ---------- */
+.brand-panel {
+  position: relative; z-index: 1; color: #fff;
+  flex-direction: column; justify-content: space-between; padding: 56px 64px;
+}
+.brand-main { max-width: 520px; margin: auto 0; animation: riseIn .9s ease both; }
 .brand-title { font-size: 2.1rem; line-height: 1.25; font-weight: 800; margin-bottom: 16px; }
-.brand-text { color: #c9d6f2; font-size: 1.05rem; margin-bottom: 36px; }
+.brand-title::before {                         /* small gold line above the heading */
+  content: ""; display: block; width: 56px; height: 4px; margin-bottom: 18px; border-radius: 4px;
+  background: linear-gradient(90deg, #f4b83a, #ffd36b);
+}
+.brand-text { color: #fff; font-size: 1.05rem; margin-bottom: 36px; }
 
 .feature-list { display: grid; gap: 16px; }
 .feature { display: flex; align-items: center; gap: 14px; }
 .feature-icon {
   flex: 0 0 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
-  font-size: 1.15rem; color: #8dbaff;
-  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14);
+  font-size: 1.15rem; color: #ffd36b;
+  background: rgba(7, 22, 58, .55); border: 1px solid rgba(255, 255, 255, .25);
+  backdrop-filter: blur(4px);
 }
-.feature-title { font-weight: 500; color: #e6edfb; }
-.brand-foot { color: #7f93b8; font-size: 12px; letter-spacing: .5px; }
+.feature-title { font-weight: 500; color: #fff; }
+.brand-foot { color: #cfd9ee; font-size: 12px; letter-spacing: .5px; }
+.brand-title, .brand-text, .feature-title, .brand-foot { text-shadow: 0 2px 10px rgba(0, 0, 0, .55); }
 
-/* ---------- Form panel ---------- */
+/* ---------- Right: frosted glass sign-in card ---------- */
 .form-panel {
+  position: relative; z-index: 1;
   display: flex; align-items: center; justify-content: center; padding: 24px;
-  background: radial-gradient(circle at 80% 10%, #e8efff 0, transparent 45%), #f4f6fb;
 }
 .login-box {
-  width: 100%; max-width: 420px; background: #fff; border: 1px solid #e3e8f1;
-  border-radius: 20px; padding: 40px 36px; box-shadow: 0 20px 50px rgba(15, 42, 92, .10);
+  position: relative; overflow: hidden; width: 100%; max-width: 430px; padding: 42px 36px 36px;
+  background: rgba(255, 255, 255, .92);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, .6); border-radius: 22px;
+  box-shadow: 0 30px 80px rgba(3, 12, 35, .45);
+  animation: riseIn .9s .15s ease both;
 }
+.login-box::before {                           /* blue to gold line on top of the card */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px;
+  background: linear-gradient(90deg, #1f5fd6, #f4b83a);
+}
+@keyframes riseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
 .welcome { font-size: 1.75rem; font-weight: 800; color: #0f2a5c; margin: 0 0 4px; }
 .welcome-sub { color: #667085; margin-bottom: 24px; }
 
@@ -84,7 +123,7 @@
 .field .toggle:hover { background: #f1f3f6; }
 .field .toggle:focus-visible { outline: 2px solid #2568e8; }
 
-/* ---------- Error + button ---------- */
+/* ---------- Error + button (gold, like the Login button in the header) ---------- */
 .error-box {
   display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; margin-bottom: 16px;
   border-radius: 10px; font-size: 14px; color: #b42318; background: #fef3f2; border: 1px solid #fecdca;
@@ -93,16 +132,19 @@
 
 .btn-signin {
   width: 100%; height: 50px; margin-top: 4px; border: 0; border-radius: 10px;
-  font-weight: 600; font-size: 1rem; color: #fff; cursor: pointer;
-  background: linear-gradient(135deg, #2f78ff, #1b55d0);
-  box-shadow: 0 8px 20px rgba(37, 104, 232, .30);
+  font-weight: 700; font-size: 1rem; color: #1b1400; cursor: pointer;
+  background: linear-gradient(135deg, #ffcf55, #e39a00);
+  box-shadow: 0 10px 24px rgba(227, 154, 0, .38);
   transition: transform .15s ease, box-shadow .15s ease, opacity .15s;
 }
-.btn-signin:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(37, 104, 232, .38); }
+.btn-signin:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(227, 154, 0, .48); }
 .btn-signin:active:not(:disabled) { transform: translateY(0); }
-.btn-signin:focus-visible { outline: 3px solid rgba(37, 104, 232, .35); outline-offset: 2px; }
+.btn-signin:focus-visible { outline: 3px solid rgba(227, 154, 0, .45); outline-offset: 2px; }
 .btn-signin:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
+  .bg-slides img { animation: none; }
+  .bg-slides img:first-child { opacity: 1; }
+  .brand-main, .login-box { animation: none; }
   .role-pill, .role-btn, .btn-signin, .field .form-control { transition: none; }
 }

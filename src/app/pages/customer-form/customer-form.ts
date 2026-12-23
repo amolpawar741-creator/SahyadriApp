@@ -361,4 +361,43 @@ export class CustomerForm implements OnInit {
       error: fail
     });
   }
+
+   // ... your existing code ...
+
+  // ---------- amount in words (Indian system: Thousand, Lakh, Crore) ----------
+  private readonly ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven',
+    'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  private readonly tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+  private below100(n: number): string {
+    return n < 20 ? this.ones[n] : this.tens[Math.floor(n / 10)] + (n % 10 ? '-' + this.ones[n % 10] : '');
+  }
+
+  private below1000(n: number): string {
+    const h = Math.floor(n / 100), r = n % 100;
+    return (h ? this.ones[h] + ' Hundred' + (r ? ' ' : '') : '') + (r ? this.below100(r) : '');
+  }
+
+  private wordsInt(n: number): string {
+    if (n <= 0) return '';
+    const parts: string[] = [];
+    const crore = Math.floor(n / 10000000);
+    if (crore) { parts.push(this.wordsInt(crore) + ' Crore'); n %= 10000000; }
+    const lakh = Math.floor(n / 100000);
+    if (lakh) { parts.push(this.below100(lakh) + ' Lakh'); n %= 100000; }
+    const thousand = Math.floor(n / 1000);
+    if (thousand) { parts.push(this.below100(thousand) + ' Thousand'); n %= 1000; }
+    if (n) parts.push(this.below1000(n));
+    return parts.join(' ');
+  }
+
+  amountInWords(value: number | null | undefined): string {
+    const v = Math.round(Math.abs(+(value ?? 0)) * 100) / 100;
+    const rupees = Math.floor(v);
+    const paise = Math.round((v - rupees) * 100);
+    if (rupees === 0 && paise === 0) return 'Rupees Zero Only';
+    let text = 'Rupees ' + (rupees ? this.wordsInt(rupees) : 'Zero');
+    if (paise) text += ' and ' + this.below100(paise) + ' Paise';
+    return text + ' Only';
+  }
 }

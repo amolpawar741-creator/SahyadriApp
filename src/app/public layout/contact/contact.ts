@@ -6,22 +6,25 @@ import { TPipe } from '../../core/pipes/t-pipe';
   selector: 'app-contact',
   imports: [ReactiveFormsModule, TPipe],
   template: `
-  <section class="band"><div class="wrap"><h1 class="h2 fw-bold mb-0">{{ 'Contact us' | t }}</h1></div></section>
+  <section class="band">
+    <img class="band-img" src="assets/images/login/midc-4.jpg" alt="" aria-hidden="true">
+    <div class="wrap"><h1 class="h2 fw-bold mb-0">{{ 'Contact us' | t }}</h1></div>
+  </section>
 
   <div class="wrap py-5">
     <div class="row g-4">
-      <div class="col-12 col-lg-5">
+      <div class="col-12 col-lg-5 rise">
         <div class="card shadow-sm card-edge h-100">
           <div class="card-body">
-            <h2 class="h5 fw-bold mb-3">Sahyadri Workforce Private Limited</h2>
-            <p><i class="bi bi-geo-alt me-2 text-primary"></i>Flat No. 06, Mitika Apartment, Tapkir Chowk, Kalewadi, Pune – 411017</p>
-            <p><i class="bi bi-envelope me-2 text-primary"></i><a href="mailto:anees@sahyadriworkforce.com">anees&#64;sahyadriworkforce.com</a></p>
-            <p class="mb-0"><i class="bi bi-telephone me-2 text-primary"></i><a href="tel:+919067107666">9067107666</a></p>
+            <h2 class="h5 fw-bold mb-4">Sahyadri Workforce Private Limited</h2>
+            <p class="info"><span class="ico"><i class="bi bi-geo-alt"></i></span><span>Flat No. 06, Mitika Apartment, Tapkir Chowk, Kalewadi, Pune – 411017</span></p>
+            <p class="info"><span class="ico"><i class="bi bi-envelope"></i></span><span><a href="mailto:anees@sahyadriworkforce.com">anees&#64;sahyadriworkforce.com</a></span></p>
+            <p class="info mb-0"><span class="ico"><i class="bi bi-telephone"></i></span><span><a href="tel:+919067107666">9067107666</a></span></p>
           </div>
         </div>
       </div>
 
-      <div class="col-12 col-lg-7">
+      <div class="col-12 col-lg-7 rise late">
         <form class="card shadow-sm card-edge" [formGroup]="f" (ngSubmit)="send()" novalidate>
           <div class="card-body">
             <h2 class="h5 fw-bold mb-3">{{ 'Send us a message' | t }}</h2>
@@ -55,8 +58,33 @@ import { TPipe } from '../../core/pipes/t-pipe';
   </div>`,
   styles: [`
     .wrap { max-width: 1200px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
-    .band { background: #0f2a5c; color: #fff; padding: 32px 0; }
-    .card-edge { border-left: 4px solid #0d6efd; }
+
+    /* photo banner */
+    .band { position: relative; overflow: hidden; color: #fff; padding: 56px 0; background: #0f2a5c; }
+    .band-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(1.1) saturate(1.1); }
+    .band::after { content: ""; position: absolute; inset: 0;
+                   background: linear-gradient(90deg, rgba(7,22,58,.88), rgba(7,22,58,.58) 60%, rgba(7,22,58,.35)); }
+    .band .wrap { position: relative; z-index: 1; animation: rise .7s ease both; }
+    .band h1 { text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+    .band h1::before { content: ""; display: block; width: 56px; height: 4px; margin-bottom: 14px; border-radius: 4px;
+                       background: linear-gradient(90deg, #f4b83a, #ffd36b); }
+
+    .card-edge { border: 0; border-left: 4px solid #f4b83a; border-radius: 14px; box-shadow: 0 8px 24px rgba(15,42,92,.10) !important; }
+
+    /* contact details with icon tiles */
+    .info { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+    .info a { color: #0f2a5c; font-weight: 500; text-decoration: none; }
+    .info a:hover { text-decoration: underline; }
+    .ico { flex: 0 0 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.1rem;
+           color: #0f2a5c; background: linear-gradient(135deg, #ffe7a8, #ffd36b); }
+
+    /* form */
+    .form-control { border-radius: 10px; padding: 10px 14px; border-color: #d5dbe6; transition: border-color .2s, box-shadow .2s; }
+    .form-control:focus { border-color: #2568e8; box-shadow: 0 0 0 4px rgba(37,104,232,.12); }
+
+    .rise { animation: rise .8s ease both; } .late { animation-delay: .15s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .rise, .band .wrap { animation: none; } .form-control { transition: none; } }
   `]
 })
 export class Contact {
