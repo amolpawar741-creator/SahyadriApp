@@ -26,6 +26,6 @@ auth = inject(Auth);
     
 
   visibleLinks = computed(() => this.links.filter(l => !l.adminOnly || this.auth.isAdmin()));
-  roleLabel = computed(() => this.auth.isAgent() ? 'Agent' : 'Company Admin');
+  roleLabel = computed(() => this.auth.isAgent() ? 'RO' : 'Company Admin');
   initial = computed(() => (this.auth.name() || 'A').toString().charAt(0).toUpperCase());
 }
