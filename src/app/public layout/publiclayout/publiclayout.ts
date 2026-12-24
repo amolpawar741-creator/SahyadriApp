@@ -94,6 +94,7 @@ export class PublicLayout {
     { to: '/home', text: 'Home' },
     { to: '/about', text: 'About us' },
     { to: '/midc-rates', text: 'MIDC Rates' },
+     { to: '/midc-map', text: 'MIDC Map' },
     { to: '/careers', text: 'Career' },
     { to: '/contact', text: 'Contact us' },
   ];

@@ -1,0 +1,185 @@
+<div class="explorer-page">
+  <!-- Hero Section -->
+  <section class="hero-banner">
+    <div class="container">
+      <span class="state-pill">MAHARASHTRA</span>
+      <h1 class="hero-title">Unleash Your Business Potential in MIDC with Sahyadri Industry Map</h1>
+      <p class="hero-sub">
+        Explore MIDC regional offices, industrial area infrastructure, plot layouts, and official development maps across Maharashtra.
+      </p>
+
+      <!-- Search Filter Card -->
+      <div class="search-card">
+        <div class="filter-grid">
+          <div class="filter-group">
+            <label for="roSelect">Regional Office</label>
+             <select
+              id="roSelect"
+              class="form-select"
+              [value]="selectedOfficeId() ?? ''"
+              (change)="onOfficeSelect($event)">
+              <option value="">-- Select Regional Office --</option>
+              @for (ro of offices(); track ro.id) {
+                <option [value]="ro.id">{{ ro.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="iaSelect">Industrial Area</label>
+              <select
+              id="iaSelect"
+              class="form-select"
+              [disabled]="!selectedOfficeId() || loadingAreas()"
+              [value]="selectedAreaId() ?? ''"
+              (change)="onAreaSelect($event)">
+              <option value="">
+                {{ loadingAreas() ? 'Loading areas...' : '-- Select Industrial Area --' }}
+              </option>
+              @for (ia of areas(); track ia.id) {
+                <option [value]="ia.id">{{ ia.areaName }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="filter-action">
+            <button
+              type="button"
+              class="btn-search"
+              [disabled]="!selectedAreaId() || searching()"
+              (click)="search()">
+              <i class="bi bi-search me-2"></i>
+              {{ searching() ? 'Searching...' : 'Search' }}
+            </button>
+          </div>
+        </div>
+
+        @if (error()) {
+          <div class="alert-msg">{{ error() }}</div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Populated Results Section -->
+  @if (areaDetail(); as d) {
+    <section class="details-section container">
+      <!-- Header & Category Badge -->
+      <div class="detail-header-card">
+        <div class="header-top">
+          <div>
+            <h2 class="area-heading">
+              Industrial Land / Plots for Sale in {{ d.areaName }}, {{ d.regionalOfficeName }}
+            </h2>
+            <p class="district-meta">
+              <i class="bi bi-geo-alt-fill"></i> District: <strong>{{ d.districtName }}</strong>
+              @if (d.totalHectares) {
+                <span class="sep">|</span>
+                <span>Total Area: <strong>{{ d.totalHectares }} Hectares</strong></span>
+              }
+            </p>
+          </div>
+
+          <div class="category-box">
+            <span class="cat-label">Industry Category</span>
+            <span class="cat-badge">{{ d.industryCategory }}</span>
+          </div>
+        </div>
+
+        @if (d.overviewText) {
+          <p class="overview-text">{{ d.overviewText }}</p>
+        }
+      </div>
+
+      <!-- Infrastructure Grid -->
+      <h3 class="section-title">Infrastructure &amp; Facilities</h3>
+      <div class="infra-grid">
+        @if (d.waterInfra) {
+          <div class="infra-card">
+            <div class="infra-icon"><i class="bi bi-droplet-fill"></i></div>
+            <div>
+              <h4>Water Supply</h4>
+              <p>{{ d.waterInfra }}</p>
+            </div>
+          </div>
+        }
+
+        @if (d.roadsInfra) {
+          <div class="infra-card">
+            <div class="infra-icon"><i class="bi bi-signpost-split-fill"></i></div>
+            <div>
+              <h4>Roads</h4>
+              <p>{{ d.roadsInfra }}</p>
+            </div>
+          </div>
+        }
+
+        @if (d.connectivityInfra) {
+          <div class="infra-card">
+            <div class="infra-icon"><i class="bi bi-broadcast"></i></div>
+            <div>
+              <h4>Connectivity &amp; Telecom</h4>
+              <p>{{ d.connectivityInfra }}</p>
+            </div>
+          </div>
+        }
+
+        @if (d.electricityInfra) {
+          <div class="infra-card">
+            <div class="infra-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+            <div>
+              <h4>Electricity</h4>
+              <p>{{ d.electricityInfra }}</p>
+            </div>
+          </div>
+        }
+
+        @if (d.supportFacilities) {
+          <div class="infra-card full-span">
+            <div class="infra-icon"><i class="bi bi-building-check"></i></div>
+            <div>
+              <h4>Support &amp; Civic Facilities</h4>
+              <p>{{ d.supportFacilities }}</p>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Industrial Map PDF Viewer -->
+      <div class="map-section">
+        <div class="map-header">
+          <div>
+            <h3 class="section-title mb-0">Industrial Map — {{ d.areaName }} MIDC</h3>
+            <small class="text-muted">Official layout plan &amp; plot demarcations</small>
+          </div>
+
+          @if (rawPdfLink(); as pdfHref) {
+            <div class="map-actions">
+              <a [href]="pdfHref" target="_blank" rel="noopener" class="btn-outline-navy">
+                <i class="bi bi-arrows-fullscreen me-1"></i> Full Screen
+              </a>
+              <a [href]="pdfHref" [download]="d.pdfFileName" class="btn-gold-sm">
+                <i class="bi bi-download me-1"></i> Download PDF
+              </a>
+            </div>
+          }
+        </div>
+
+        @if (safePdfUrl(); as pdfSrc) {
+          <div class="pdf-frame-wrap">
+            <iframe
+              [src]="pdfSrc"
+              title="Industrial Area Map PDF"
+              class="pdf-frame">
+            </iframe>
+          </div>
+        } @else {
+          <div class="no-pdf-box">
+            <i class="bi bi-file-earmark-pdf"></i>
+            <p>Industrial map PDF for <strong>{{ d.areaName }}</strong> has not been uploaded yet.</p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>
