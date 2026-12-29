@@ -1,0 +1,111 @@
+<div class="container-fluid py-3">
+  <div class="mb-3">
+    <h1 class="h4 fw-bold mb-0">Industry Plot Excel Export</h1>
+    <div class="text-muted small">
+      Select a District and Industrial Area to preview plots and download them in Excel.
+    </div>
+  </div>
+
+  <!-- Filter Card with Single Download Button -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label for="districtSel" class="form-label fw-semibold">District <span class="text-danger">*</span></label>
+          <select
+            id="districtSel"
+            class="form-select"
+            [value]="selectedDistrict()"
+            (change)="onDistrictChange($event)">
+            <option value="">-- Select District --</option>
+            @for (d of districts(); track d) {
+              <option [value]="d">{{ d }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="col-md-5">
+          <label for="areaSel" class="form-label fw-semibold">Industrial Area <span class="text-danger">*</span></label>
+          <select
+            id="areaSel"
+            class="form-select"
+            [disabled]="!selectedDistrict() || loadingAreas()"
+            [value]="selectedArea()"
+            (change)="onAreaChange($event)">
+            <option value="">
+              {{ loadingAreas() ? 'Loading industrial areas...' : '-- Select Industrial Area --' }}
+            </option>
+            @for (a of areas(); track a) {
+              <option [value]="a">{{ a }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="col-md-2">
+          <button
+            type="button"
+            class="btn btn-success w-100"
+            [disabled]="plots().length === 0 || loadingPlots()"
+            (click)="downloadExcel()">
+            <i class="bi bi-file-earmark-excel me-1"></i> Download Excel
+          </button>
+        </div>
+      </div>
+
+      @if (error()) {
+        <div class="alert alert-danger mt-3 mb-0 py-2">{{ error() }}</div>
+      }
+    </div>
+  </div>
+
+  <!-- Preview Table -->
+  @if (loadingPlots()) {
+    <div class="text-center text-muted py-5">Loading plots…</div>
+  } @else if (selectedArea()) {
+    <div class="card shadow-sm">
+      <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 fw-bold mb-0">
+          Plots in {{ selectedArea() }}, {{ selectedDistrict() }}
+        </h2>
+        <span class="badge bg-primary">
+          {{ plots().length }} Plots · Total Area: {{ totalArea() | number:'1.2-2' }} sq.m.
+        </span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>Plot Name / Number</th>
+              <th>IA Code</th>
+              <th>Property ID</th>
+              <th class="text-end">Area (sq.m.)</th>
+              <th class="text-end">Rate / sq.m.</th>
+              <th class="text-end">Total Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of plots(); track p.id; let idx = $index) {
+              <tr>
+                <td>{{ idx + 1 }}</td>
+                <td class="fw-semibold">{{ p.plotName }}</td>
+                <td>{{ p.iaCode || '—' }}</td>
+                <td>{{ p.propertyId || '—' }}</td>
+                <td class="text-end">{{ p.areaSqm | number:'1.2-2' }}</td>
+                <td class="text-end">{{ p.ratePerSqm | currency:'INR':'symbol':'1.2-2' }}</td>
+                <td class="text-end fw-semibold text-success">{{ p.totalValue | currency:'INR':'symbol':'1.0-0' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center text-muted py-4">
+                  No plots found for {{ selectedArea() }}.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

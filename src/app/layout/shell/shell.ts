@@ -22,7 +22,9 @@ auth = inject(Auth);
     { to: '/followups',  text: 'Follow-ups',   icon: 'telephone-outbound', adminOnly: true  },
     { to: '/quotations', text: 'Quotations / MOU',   icon: 'file-earmark-text',  adminOnly: false },
     { to: '/plots',      text: 'Industrial Area & Plots', icon: 'geo-alt',            adminOnly: true  },
+    { to: '/plot-export', text: 'Download Plot Details', icon: 'file-earmark-excel', adminOnly: false },
     { to: '/midc-sync',      text: 'Sync Industries', icon: 'geo-alt',            adminOnly: true  }]
+
     
 
   visibleLinks = computed(() => this.links.filter(l => !l.adminOnly || this.auth.isAdmin()));

@@ -50,6 +50,7 @@ export const routes: Routes = [
       { path: 'customers/:id/edit', loadComponent: () => import('./pages/customer-form/customer-form').then(m => m.CustomerForm) },
       { path: 'customers/:id',      loadComponent: () => import('./pages/customer-detail/customer-detail').then(m => m.CustomerDetail) },
       { path: 'quotations',         loadComponent: () => import('./pages/quotations/quotations').then(m => m.Quotations) },
+      { path: 'plot-export',loadComponent: () =>import('./pages/plot-export/plot-export').then(m => m.PlotExport)}
     ]
   },
 
