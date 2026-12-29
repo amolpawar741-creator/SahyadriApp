@@ -20,3 +20,25 @@
 .feed-ico { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
             background: #e8efff; color: #1f5fd6; }
 .commit { color: #8a5a00; background: #fff7e0; border-radius: 6px; padding: 2px 8px; display: inline-block; }
+
+/* RO avatar in dashboard table */
+.dash-ro-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #cbd5e1;
+  flex-shrink: 0;
+}
+
+.dash-ro-avatar-empty {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #64748b;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}

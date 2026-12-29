@@ -1,108 +1,153 @@
 <div class="container-fluid py-3">
-  <h1 class="h4 mb-3">Regional Officer</h1>
+  <h1 class="h4 fw-bold mb-3">Regional Officer</h1>
 
   @if (creds(); as c) {
-    <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm">
       <div>
-        <div class="fw-semibold">Login ready for {{ c.name }}</div>
-        <div class="small mt-1">
-          Username: <strong>{{ c.username }}</strong> ·
-          Password: <strong>{{ c.password }}</strong>
-        </div>
-        <div class="text-muted small">Note this down now. The password is not shown again.</div>
+        <strong>Login ready for {{ c.name }}</strong><br>
+        Username: <strong>{{ c.username }}</strong> · Password: <strong>{{ c.password }}</strong>
+        <div class="small text-muted">Note this down now. The password is not shown again.</div>
       </div>
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-sm btn-outline-success" (click)="copyCreds(c)">Copy</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="creds.set(null)">Close</button>
+        <button type="button" class="btn btn-sm btn-success" (click)="creds.set(null)">Close</button>
       </div>
     </div>
   }
 
   <!-- Register / Edit RO Form -->
-  <div class="card shadow-sm border-0 mb-4">
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <h2 class="h6 fw-bold mb-0">{{ editId ? 'Edit RO' : 'Register RO' }}</h2>
+      @if (editId) {
+        <span class="badge bg-warning text-dark">Editing</span>
+      }
+    </div>
+
     <div class="card-body">
-      <div class="d-flex align-items-center justify-content-between mb-3">
-        <h2 class="h6 mb-0">{{ editId ? 'Edit RO' : 'Register RO' }}</h2>
-        @if (editId) {
-          <span class="badge bg-warning-subtle text-warning-emphasis">Editing</span>
-        }
-      </div>
-
       <form [formGroup]="f" (ngSubmit)="save()">
-        <div class="row g-3">
-          <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label small fw-medium mb-1">Name <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" formControlName="name" [class.is-invalid]="invalid('name')" />
-            @if (invalid('name')) {
-              <div class="invalid-feedback">Name is required</div>
-            }
-          </div>
+        <div class="row g-3 align-items-start">
+          <!-- Photo Upload / Mobile Camera Capture -->
+          <div class="col-12 col-md-3 d-flex flex-column align-items-center text-center border-end-md">
+            <div class="ro-avatar-wrap mb-2">
+              @if (photoPreview(); as src) {
+                <img [src]="src" alt="RO Photo Preview" class="ro-avatar-img">
+              } @else {
+                <div class="ro-avatar-placeholder">
+                  <i class="bi bi-person-bounding-box fs-2 text-secondary"></i>
+                </div>
+              }
+            </div>
 
-          <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label small fw-medium mb-1">
-              Mobile (also the login username) <span class="text-danger">*</span>
-            </label>
-            <input type="text" class="form-control" formControlName="mobile" [class.is-invalid]="invalid('mobile')" />
-            @if (invalid('mobile')) {
-              <div class="invalid-feedback">Enter a valid 10-digit mobile number</div>
-            }
-          </div>
+            <input
+              #photoInput
+              type="file"
+              accept="image/*"
+              capture="user"
+              class="d-none"
+              (change)="onPhotoSelected($event)">
 
-          <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label small fw-medium mb-1">Email</label>
-            <input type="email" class="form-control" formControlName="email" />
-          </div>
+            <div class="d-flex gap-2 justify-content-center">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                (click)="photoInput.click()">
+                <i class="bi bi-camera me-1"></i>
+                {{ photoPreview() ? 'Change Photo' : 'Take / Upload Photo' }}
+              </button>
 
-          <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label small fw-medium mb-1">Assigned region</label>
-            <input type="text" class="form-control" formControlName="region" />
-          </div>
-
-          <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label small fw-medium mb-1">Commission / incentive</label>
-            <input type="text" class="form-control" formControlName="commissionTerms" />
-          </div>
-
-          <div class="col-12 col-sm-6 col-md-4">
-            <label class="form-label small fw-medium mb-1">Status</label>
-            <select class="form-select" formControlName="isActive">
-              <option [ngValue]="true">Active</option>
-              <option [ngValue]="false">Inactive</option>
-            </select>
-          </div>
-
-          @if (!editId) {
-            <div class="col-12 col-sm-6 col-md-4">
-              <label class="form-label small fw-medium mb-1">Login password</label>
-              <div class="input-group">
-                <input
-                  [type]="showPw() ? 'text' : 'password'"
-                  class="form-control"
-                  formControlName="password"
-                  placeholder="Leave blank to auto-generate"
-                  [class.is-invalid]="invalid('password')" />
+              @if (selectedPhotoFile()) {
                 <button
                   type="button"
-                  class="btn btn-outline-secondary"
-                  (click)="showPw.set(!showPw())">
-                  {{ showPw() ? 'Hide' : 'Show' }}
+                  class="btn btn-sm btn-outline-secondary"
+                  (click)="clearPhoto(photoInput)">
+                  Reset
                 </button>
-              </div>
-              @if (invalid('password')) {
-                <div class="text-danger small mt-1">At least 6 characters</div>
               }
-              <div class="form-text">A login is created for this RO with the mobile number as username.</div>
             </div>
-          }
+            <small class="text-muted mt-1" style="font-size: 11px;">
+              Opens camera on mobile or file picker on desktop (max 5 MB)
+            </small>
+          </div>
+
+          <!-- Form Fields -->
+          <div class="col-12 col-md-9">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" formControlName="name" placeholder="Full name">
+                @if (invalid('name')) {
+                  <small class="text-danger">Name is required</small>
+                }
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Mobile (also the login username) <span class="text-danger">*</span></label>
+                <input type="tel" class="form-control" formControlName="mobile" placeholder="10-digit mobile">
+                @if (invalid('mobile')) {
+                  <small class="text-danger">Enter a valid 10-digit mobile number</small>
+                }
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Email</label>
+                <input type="email" class="form-control" formControlName="email" placeholder="name@example.com">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Assigned region</label>
+                <input type="text" class="form-control" formControlName="region" placeholder="e.g. Pune / Amravati">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Commission rate (₹ / sq.m.)</label>
+                <div class="input-group">
+                  <span class="input-group-text">₹</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    class="form-control"
+                    formControlName="commissionTerms"
+                    placeholder="e.g. 1500">
+                  <span class="input-group-text">/ sq.m.</span>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Status</label>
+                <select class="form-select" formControlName="isActive">
+                  <option [ngValue]="true">Active</option>
+                  <option [ngValue]="false">Inactive</option>
+                </select>
+              </div>
+
+              @if (!editId) {
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Login password</label>
+                  <div class="input-group">
+                    <input [type]="showPw() ? 'text' : 'password'" class="form-control" formControlName="password" placeholder="Leave blank to auto-generate">
+                    <button type="button" class="btn btn-outline-secondary" (click)="showPw.set(!showPw())">
+                      {{ showPw() ? 'Hide' : 'Show' }}
+                    </button>
+                  </div>
+                  @if (invalid('password')) {
+                    <small class="text-danger">At least 6 characters</small>
+                  }
+                  <div class="form-text">A login is created for this RO with the mobile number as username.</div>
+                </div>
+              }
+            </div>
+          </div>
         </div>
 
         @if (error()) {
-          <div class="alert alert-danger py-2 small mt-3 mb-0">{{ error() }}</div>
+          <div class="alert alert-danger mt-3 mb-0 py-2">{{ error() }}</div>
         }
 
-        <div class="d-flex gap-2 mt-3">
+        <div class="mt-3 d-flex gap-2">
           <button type="submit" class="btn btn-primary" [disabled]="busy()">
-            {{ editId ? 'Update RO' : 'Save RO' }}
+            {{ busy() ? 'Saving...' : (editId ? 'Update RO' : 'Save RO') }}
           </button>
           @if (editId) {
             <button type="button" class="btn btn-outline-secondary" (click)="reset()">Cancel</button>
@@ -113,78 +158,92 @@
   </div>
 
   <!-- Agent Comparison Table -->
-  <div class="card shadow-sm border-0">
-    <div class="card-body">
-      <h2 class="h6 mb-3">Agent comparison</h2>
-
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
+  <div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <h2 class="h6 fw-bold mb-0">Agent comparison</h2>
+      <small class="text-muted">Revenue = Plot Area (sq.m.) × Commission Rate</small>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Photo</th>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Login</th>
+            <th>Rate / sq.m.</th>
+            <th>Enquiries</th>
+            <th>Active</th>
+            <th>Deals</th>
+            <th>Calls</th>
+            <th>Meetings</th>
+            <th>Site visits</th>
+            <th>Revenue</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of perf(); track p.agentId) {
             <tr>
-              <th>ID</th>
-              <th>Name</th>
-              <th>Login</th>
-              <th>Enquiries</th>
-              <th>Active</th>
-              <th>Deals</th>
-              <th>Calls</th>
-              <th>Meetings</th>
-              <th>Site visits</th>
-              <th>Revenue</th>
-              <th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of perf(); track p.agentId) {
-              <tr>
-                <td class="text-muted small">{{ p.agentCode }}</td>
-                <td class="fw-medium">{{ p.name }}</td>
-                <td class="small">
-                  @if (loginOf(p.agentId); as l) {
-                    {{ l.username }}
-                  } @else {
-                    <span class="text-muted">No login</span>
-                  }
-                </td>
-                <td>{{ p.totalEnquiries }}</td>
-                <td>{{ p.activeCustomers }}</td>
-                <td>{{ p.completedDeals }}</td>
-                <td>{{ p.calls }}</td>
-                <td>{{ p.meetings }}</td>
-                <td>{{ p.siteVisits }}</td>
-                <td>{{ p.revenue | currency:'INR':'symbol':'1.0-0' }}</td>
-                <td class="text-end text-nowrap">
-                  <div class="btn-group btn-group-sm">
-                    <button type="button" class="btn btn-outline-primary" (click)="edit(p.agentId)">
-                      Edit
-                    </button>
-                    @if (loginOf(p.agentId)) {
-                      <button type="button" class="btn btn-outline-secondary" (click)="resetPassword(p)">
-                        Reset password
-                      </button>
-                    } @else {
-                      <button type="button" class="btn btn-outline-secondary" (click)="createLogin(p)">
-                        Create login
-                      </button>
-                    }
-                    <button
-                      type="button"
-                      class="btn btn-outline-danger"
-                      [disabled]="deletingId() === p.agentId"
-                      (click)="deleteAgent(p)">
-                      {{ deletingId() === p.agentId ? 'Deleting...' : 'Delete RO' }}
-                    </button>
+              <td>
+                @if (agentPhotoUrl(p.agentId); as pUrl) {
+                  <img [src]="pUrl" [alt]="p.name" class="ro-table-avatar">
+                } @else {
+                  <div class="ro-table-avatar-empty">
+                    <i class="bi bi-person-fill"></i>
                   </div>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="11" class="text-center text-muted py-4">No agents registered yet.</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+                }
+              </td>
+              <td>{{ p.agentCode }}</td>
+              <td class="fw-semibold">{{ p.name }}</td>
+              <td>
+                @if (loginOf(p.agentId); as l) {
+                  <span class="badge bg-light text-dark border">{{ l.username }}</span>
+                } @else {
+                  <span class="text-muted small">No login</span>
+                }
+              </td>
+              <td>
+                @if (agentRate(p.agentId) > 0) {
+                  <span class="badge bg-info-subtle text-dark border">
+                    {{ agentRate(p.agentId) | currency:'INR':'symbol':'1.0-0' }}/sq.m.
+                  </span>
+                } @else {
+                  <span class="text-muted small">—</span>
+                }
+              </td>
+              <td>{{ p.totalEnquiries }}</td>
+              <td>{{ p.activeCustomers }}</td>
+              <td>{{ p.completedDeals }}</td>
+              <td>{{ p.calls }}</td>
+              <td>{{ p.meetings }}</td>
+              <td>{{ p.siteVisits }}</td>
+              <td class="fw-bold text-success">{{ p.revenue | currency:'INR':'symbol':'1.0-0' }}</td>
+              <td>
+                <div class="d-flex flex-wrap gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="edit(p.agentId)">Edit</button>
+                  @if (loginOf(p.agentId)) {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="resetPassword(p)">Reset password</button>
+                  } @else {
+                    <button type="button" class="btn btn-sm btn-outline-success" (click)="createLogin(p)">Create login</button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    [disabled]="deletingId() === p.agentId"
+                    (click)="deleteAgent(p)">
+                    {{ deletingId() === p.agentId ? 'Deleting...' : 'Delete RO' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="13" class="text-center text-muted py-4">No agents registered yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
   </div>
 </div>
