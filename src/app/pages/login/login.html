@@ -1,6 +1,5 @@
 <div class="login-page">
 
-  <!-- Full-screen background photos of MIDC industrial areas, changing slowly (files: src/assets/images/login/midc-1.jpg ... midc-4.jpg) -->
   <div class="bg-slides" aria-hidden="true">
     <img src="assets/images/login/midc-1.jpg" alt="">
     <img src="assets/images/login/midc-2.jpg" alt="">
@@ -9,7 +8,6 @@
   </div>
   <div class="bg-overlay" aria-hidden="true"></div>
 
-  <!-- Brand panel (hidden on small screens) -->
   <aside class="brand-panel d-none d-lg-flex">
     <div class="brand-main">
       <h2 class="brand-title">Manage your Consultancy Management Services business in one place</h2>
@@ -34,13 +32,11 @@
     <div class="brand-foot">© SAHYADRI CRM</div>
   </aside>
 
-  <!-- Form panel -->
   <main class="form-panel">
     <form class="login-box" [formGroup]="f" (ngSubmit)="go()">
       <h1 class="welcome">Welcome back</h1>
       <p class="welcome-sub">{{ role() === 'admin' ? 'Admin sign in' : 'RO sign in' }}</p>
 
-      <!-- Admin / Agent switch (hidden in RO-only / mobile app mode) -->
       @if (!roOnlyMode()) {
         <div class="role-switch" role="tablist" aria-label="Sign in as">
           <button type="button" role="tab" class="role-btn" [class.active]="role() === 'admin'"
@@ -93,15 +89,6 @@
           Sign in as {{ role() === 'admin' ? 'Admin' : 'RO' }}
         }
       </button>
-
-      <!-- Biometric button shown ONLY on mobile app, never on web -->
-      @if (isMobileApp && biometricSupported() && hasSavedBiometric()) {
-        <button type="button" class="btn btn-outline-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-2"
-                [disabled]="busy()" (click)="loginWithBiometric(false)">
-          <i class="bi bi-fingerprint fs-5"></i>
-          <span>Unlock with Fingerprint / Pattern</span>
-        </button>
-      }
     </form>
   </main>
 </div>
