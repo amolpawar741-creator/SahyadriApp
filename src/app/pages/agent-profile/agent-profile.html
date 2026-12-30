@@ -1,0 +1,116 @@
+<div class="container-fluid py-3" style="max-width: 820px;">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ 'My Profile' | t }}</h1>
+      <div class="text-muted small">
+        @if (agentCode()) { RO ID: <strong>{{ agentCode() }}</strong> }
+        @if (region()) { · Region: <strong>{{ region() }}</strong> }
+      </div>
+    </div>
+        <a routerLink="/my-day" class="btn btn-outline-secondary btn-sm">{{ 'Back' | t }}</a>
+  </div>
+
+  @if (loading()) {
+    <div class="card shadow-sm border-0">
+      <div class="card-body text-center text-muted py-5">Loading profile...</div>
+    </div>
+  } @else {
+    <form [formGroup]="f" (ngSubmit)="save()">
+      <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body">
+          <!-- Profile Photo Section -->
+          <div class="d-flex flex-wrap align-items-center gap-3 pb-3 mb-3 border-bottom">
+            <div class="profile-avatar">
+              @if (photoPreview(); as pic) {
+                <img [src]="pic" alt="Profile photo" />
+              } @else {
+                <span>{{ (f.controls.name.value || 'R').charAt(0).toUpperCase() }}</span>
+              }
+            </div>
+
+            <div>
+              <div class="fw-semibold small mb-1">{{ 'Profile Photo' | t }}</div>
+              <div class="d-flex flex-wrap gap-2">
+                <label class="btn btn-outline-primary btn-sm mb-0">
+                  <i class="bi bi-camera me-1"></i> {{ 'Change Photo' | t }}
+                  <input type="file" accept="image/*" class="d-none" (change)="onFileSelected($event)" />
+                </label>
+                @if (photoPreview()) {
+                  <button type="button" class="btn btn-outline-danger btn-sm" (click)="removePhoto()">
+                    {{ 'Remove' | t }}
+                  </button>
+                }
+              </div>
+              <div class="form-text">JPG or PNG. Automatically resized for fast upload.</div>
+            </div>
+          </div>
+
+          <!-- Editable Fields -->
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-medium mb-1">Full Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" formControlName="name" [class.is-invalid]="invalid('name')" />
+              @if (invalid('name')) {
+                <div class="invalid-feedback">Name is required</div>
+              }
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-medium mb-1">
+                Mobile Number (Login Username) <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control" formControlName="mobile" [class.is-invalid]="invalid('mobile')" />
+              @if (invalid('mobile')) {
+                <div class="invalid-feedback">Enter a valid 10-digit mobile number</div>
+              }
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-medium mb-1">Email ID</label>
+              <input type="email" class="form-control" formControlName="email" [class.is-invalid]="invalid('email')" />
+              @if (invalid('email')) {
+                <div class="invalid-feedback">Enter a valid email address</div>
+              }
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-medium mb-1">New Password (optional)</label>
+              <div class="input-group">
+                <input
+                  [type]="showPw() ? 'text' : 'password'"
+                  class="form-control"
+                  formControlName="newPassword"
+                  placeholder="Leave blank to keep current"
+                  [class.is-invalid]="invalid('newPassword')" />
+                <button type="button" class="btn btn-outline-secondary" (click)="showPw.set(!showPw())">
+                  {{ showPw() ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+              @if (invalid('newPassword')) {
+                <div class="text-danger small mt-1">At least 6 characters</div>
+              }
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-medium mb-1">Address</label>
+              <textarea class="form-control" rows="2" formControlName="address"></textarea>
+            </div>
+          </div>
+
+          @if (error()) {
+            <div class="alert alert-danger py-2 small mt-3 mb-0">{{ error() }}</div>
+          }
+          @if (success()) {
+            <div class="alert alert-success py-2 small mt-3 mb-0">{{ success() }}</div>
+          }
+
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              @if (saving()) { Saving... } @else { Save Profile }
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  }
+</div>

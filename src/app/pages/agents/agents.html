@@ -179,37 +179,35 @@
             <th>Meetings</th>
             <th>Site visits</th>
             <th>Revenue</th>
-            <th>Actions</th>
+            <th class="text-end">Actions</th>
           </tr>
         </thead>
         <tbody>
           @for (p of perf(); track p.agentId) {
             <tr>
               <td>
-                @if (agentPhotoUrl(p.agentId); as pUrl) {
-                  <img [src]="pUrl" [alt]="p.name" class="ro-table-avatar">
-                } @else {
-                  <div class="ro-table-avatar-empty">
-                    <i class="bi bi-person-fill"></i>
-                  </div>
-                }
+                <div class="ro-thumb">
+                  @if (agentPhotoUrl(p.agentId); as src) {
+                    <img [src]="src" [alt]="p.name" />
+                  } @else {
+                    <span>{{ (p.name || 'R').charAt(0).toUpperCase() }}</span>
+                  }
+                </div>
               </td>
-              <td>{{ p.agentCode }}</td>
-              <td class="fw-semibold">{{ p.name }}</td>
-              <td>
+              <td class="text-muted small">{{ p.agentCode }}</td>
+              <td class="fw-medium">{{ p.name }}</td>
+              <td class="small">
                 @if (loginOf(p.agentId); as l) {
-                  <span class="badge bg-light text-dark border">{{ l.username }}</span>
+                  {{ l.username }}
                 } @else {
-                  <span class="text-muted small">No login</span>
+                  <span class="text-muted">No login</span>
                 }
               </td>
-              <td>
-                @if (agentRate(p.agentId) > 0) {
-                  <span class="badge bg-info-subtle text-dark border">
-                    {{ agentRate(p.agentId) | currency:'INR':'symbol':'1.0-0' }}/sq.m.
-                  </span>
+              <td class="small">
+                @if (agentRate(p.agentId); as rate) {
+                  {{ rate | currency:'INR':'symbol':'1.0-2' }}
                 } @else {
-                  <span class="text-muted small">—</span>
+                  <span class="text-muted">-</span>
                 }
               </td>
               <td>{{ p.totalEnquiries }}</td>
@@ -218,18 +216,24 @@
               <td>{{ p.calls }}</td>
               <td>{{ p.meetings }}</td>
               <td>{{ p.siteVisits }}</td>
-              <td class="fw-bold text-success">{{ p.revenue | currency:'INR':'symbol':'1.0-0' }}</td>
-              <td>
-                <div class="d-flex flex-wrap gap-1">
-                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="edit(p.agentId)">Edit</button>
+              <td>{{ p.revenue | currency:'INR':'symbol':'1.0-0' }}</td>
+              <td class="text-end text-nowrap">
+                <div class="btn-group btn-group-sm">
+                  <button type="button" class="btn btn-outline-primary" (click)="edit(p.agentId)">
+                    Edit
+                  </button>
                   @if (loginOf(p.agentId)) {
-                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="resetPassword(p)">Reset password</button>
+                    <button type="button" class="btn btn-outline-secondary" (click)="resetPassword(p)">
+                      Reset password
+                    </button>
                   } @else {
-                    <button type="button" class="btn btn-sm btn-outline-success" (click)="createLogin(p)">Create login</button>
+                    <button type="button" class="btn btn-outline-secondary" (click)="createLogin(p)">
+                      Create login
+                    </button>
                   }
                   <button
                     type="button"
-                    class="btn btn-sm btn-outline-danger"
+                    class="btn btn-outline-danger"
                     [disabled]="deletingId() === p.agentId"
                     (click)="deleteAgent(p)">
                     {{ deletingId() === p.agentId ? 'Deleting...' : 'Delete RO' }}

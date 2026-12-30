@@ -38,20 +38,22 @@
   <main class="form-panel">
     <form class="login-box" [formGroup]="f" (ngSubmit)="go()">
       <h1 class="welcome">Welcome back</h1>
-      <p class="welcome-sub">{{ role() === 'admin' ? 'Admin sign in' : 'Agent sign in' }}</p>
+      <p class="welcome-sub">{{ role() === 'admin' ? 'Admin sign in' : 'RO sign in' }}</p>
 
-      <!-- Admin / Agent switch -->
-      <div class="role-switch" role="tablist" aria-label="Sign in as">
-        <button type="button" role="tab" class="role-btn" [class.active]="role() === 'admin'"
-                [attr.aria-selected]="role() === 'admin'" (click)="setRole('admin')">
-          <i class="bi bi-shield-lock"></i>Admin
-        </button>
-        <button type="button" role="tab" class="role-btn" [class.active]="role() === 'agent'"
-                [attr.aria-selected]="role() === 'agent'" (click)="setRole('agent')">
-          <i class="bi bi-person-badge"></i>RO
-        </button>
-        <span class="role-pill" [class.right]="role() === 'agent'"></span>
-      </div>
+      <!-- Admin / Agent switch (hidden in RO-only / mobile app mode) -->
+      @if (!roOnlyMode()) {
+        <div class="role-switch" role="tablist" aria-label="Sign in as">
+          <button type="button" role="tab" class="role-btn" [class.active]="role() === 'admin'"
+                  [attr.aria-selected]="role() === 'admin'" (click)="setRole('admin')">
+            <i class="bi bi-shield-lock"></i>Admin
+          </button>
+          <button type="button" role="tab" class="role-btn" [class.active]="role() === 'agent'"
+                  [attr.aria-selected]="role() === 'agent'" (click)="setRole('agent')">
+            <i class="bi bi-person-badge"></i>RO
+          </button>
+          <span class="role-pill" [class.right]="role() === 'agent'"></span>
+        </div>
+      }
 
       <div class="field-group">
         <label for="u" class="field-label">{{ role() === 'admin' ? 'Username' : 'RO code or mobile' }}</label>
@@ -84,13 +86,21 @@
         </div>
       }
 
-      <button class="btn-signin" [disabled]="f.invalid || busy()">
+      <button type="submit" class="btn-signin" [disabled]="f.invalid || busy()">
         @if (busy()) {
           <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Signing in…
         } @else {
-          Sign in as {{ role() === 'admin' ? 'Admin' : 'Agent' }}
+          Sign in as {{ role() === 'admin' ? 'Admin' : 'RO' }}
         }
       </button>
+
+      @if (biometricSupported() && hasSavedBiometric()) {
+        <button type="button" class="btn btn-outline-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-2"
+                [disabled]="busy()" (click)="loginWithBiometric(false)">
+          <i class="bi bi-fingerprint fs-5"></i>
+          <span>Unlock with Fingerprint / Pattern</span>
+        </button>
+      }
     </form>
   </main>
 </div>
